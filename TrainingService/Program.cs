@@ -9,6 +9,9 @@ using TrainingService.TrainingProgram.EndPoints;
 using TrainingService.Workout.EndPoints;
 using TrainingService.Features.ProgramWorkout.Create;
 using TrainingService.Features.Exercises;
+using TrainingService.Features.Workouts.Create;
+using TrainingService.Features.Workouts.Update;
+using TrainingService.Features.Workouts.Delete;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +40,9 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Register orchestrators
 builder.Services.AddScoped<CreateProgramWorkoutOrchestrator>();
+builder.Services.AddScoped<CreateWorkoutOrchestrator>();
+builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
+builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
 
 // Configure JSON enum serialization
 builder.Services.ConfigureHttpJsonOptions(options =>

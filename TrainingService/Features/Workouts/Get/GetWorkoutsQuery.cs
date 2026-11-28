@@ -5,8 +5,12 @@ using TrainingService.Workout.Entities;
 
 namespace TrainingService.Features.Workouts.Get
 {
-    public record GetWorkoutsQuery(string? Difficulty = null, string? Search = null)
-        : IRequest<List<GetWorkoutByIdQueryDTO>>;
+    public record GetWorkoutsQuery(
+        string? Difficulty = null,
+        string? Search = null,
+        int? Page = null,
+        int? PageSize = null
+    ) : IRequest<List<GetWorkoutByIdQueryDTO>>;
 
     public class GetWorkoutsQueryHandler
         : IRequestHandler<GetWorkoutsQuery, List<GetWorkoutByIdQueryDTO>>
@@ -35,6 +39,14 @@ namespace TrainingService.Features.Workouts.Get
             {
                 var search = request.Search.Trim();
                 query = query.Where(w => w.Title.Contains(search) || w.Description.Contains(search));
+            }
+
+            query = query.OrderBy(w => w.Id);
+
+            // Optional pagination support
+            if (request.Page.HasValue && request.PageSize.HasValue && request.Page.Value > 0 && request.PageSize.Value > 0)
+            {
+                query = query.Skip((request.Page.Value - 1) * request.PageSize.Value).Take(request.PageSize.Value);
             }
 
             // Direct projection via Select without eager Include overhead
