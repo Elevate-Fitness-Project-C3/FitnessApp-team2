@@ -1,3 +1,5 @@
+using TrainingService.Domain.Enums;
+using TrainingService.Features.Workouts.Queries;
 using TrainingService.Validation;
 using TrainingService.Workout.DTOs;
 
@@ -61,7 +63,7 @@ namespace TrainingService.Workout.Validation
                     errors["Exercises.OrderIndex"] = [$"Duplicate OrderIndex values are not allowed within a workout: {string.Join(", ", duplicateOrders)}."];
                 }
 
-                // AC 02: Validate each entry's targets
+                // Validate individual entry fields
                 for (int i = 0; i < exercises.Count; i++)
                 {
                     var ex = exercises[i];
@@ -82,7 +84,6 @@ namespace TrainingService.Workout.Validation
                         errors[$"{prefix}.Sets"] = ["Sets must be greater than zero."];
                     }
 
-                    // Must include relevant targets (sets, reps, or duration)
                     bool hasReps = ex.Reps.HasValue && ex.Reps.Value > 0;
                     bool hasDuration = ex.DurationSeconds.HasValue && ex.DurationSeconds.Value > 0;
 
@@ -105,6 +106,73 @@ namespace TrainingService.Workout.Validation
                     {
                         errors[$"{prefix}.RestTimeSeconds"] = ["RestTimeSeconds cannot be negative."];
                     }
+                }
+            }
+
+            if (errors.Count > 0)
+            {
+                throw new RequestValidationException(errors);
+            }
+        }
+
+        public static void ValidateTrackingTypes(
+            IList<WorkoutExerciseItem> exercises,
+            IDictionary<Guid, ExerciseCatalogItemDto> exerciseCatalog)
+        {
+            var errors = new Dictionary<string, string[]>();
+
+            for (int i = 0; i < exercises.Count; i++)
+            {
+                var item = exercises[i];
+                var prefix = $"Exercises[{i}]";
+
+                if (!exerciseCatalog.TryGetValue(item.ExerciseId, out var exercise) || !exercise.IsActive)
+                {
+                    errors[$"{prefix}.ExerciseId"] = [$"Exercise with ID '{item.ExerciseId}' was not found or is inactive in the catalog."];
+                    continue;
+                }
+
+                switch (exercise.TrackingType)
+                {
+                    case TrackingType.RepsOnly:
+                        if (!item.Reps.HasValue || item.Reps.Value <= 0)
+                        {
+                            errors[$"{prefix}.Reps"] = [$"Exercise '{exercise.Name}' uses '{exercise.TrackingType}' tracking and requires a positive Reps target."];
+                        }
+                        if (item.DurationSeconds.HasValue && item.DurationSeconds.Value > 0)
+                        {
+                            errors[$"{prefix}.DurationSeconds"] = [$"Exercise '{exercise.Name}' uses '{exercise.TrackingType}' tracking and cannot specify DurationSeconds."];
+                        }
+                        break;
+
+                    case TrackingType.RepsAndWeight:
+                        if (!item.Reps.HasValue || item.Reps.Value <= 0)
+                        {
+                            errors[$"{prefix}.Reps"] = [$"Exercise '{exercise.Name}' uses '{exercise.TrackingType}' tracking and requires a positive Reps target."];
+                        }
+                        if (item.DurationSeconds.HasValue && item.DurationSeconds.Value > 0)
+                        {
+                            errors[$"{prefix}.DurationSeconds"] = [$"Exercise '{exercise.Name}' uses '{exercise.TrackingType}' tracking and cannot specify DurationSeconds."];
+                        }
+                        break;
+
+                    case TrackingType.Duration:
+                        if (!item.DurationSeconds.HasValue || item.DurationSeconds.Value <= 0)
+                        {
+                            errors[$"{prefix}.DurationSeconds"] = [$"Exercise '{exercise.Name}' uses '{exercise.TrackingType}' tracking and requires a positive DurationSeconds target."];
+                        }
+                        if (item.Reps.HasValue && item.Reps.Value > 0)
+                        {
+                            errors[$"{prefix}.Reps"] = [$"Exercise '{exercise.Name}' uses '{exercise.TrackingType}' tracking and cannot specify Reps."];
+                        }
+                        break;
+
+                    case TrackingType.DistanceAndTime:
+                        if (!item.DurationSeconds.HasValue || item.DurationSeconds.Value <= 0)
+                        {
+                            errors[$"{prefix}.DurationSeconds"] = [$"Exercise '{exercise.Name}' uses '{exercise.TrackingType}' tracking and requires a positive DurationSeconds target."];
+                        }
+                        break;
                 }
             }
 

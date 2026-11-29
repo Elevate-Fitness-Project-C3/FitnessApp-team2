@@ -1,6 +1,7 @@
 using static TrainingService.TrainingProgram.Enums.Enums;
 using ProgramWorkoutEntity = TrainingService.Features.ProgramWorkout.Domain.Entities.ProgramWorkout;
 
+
 namespace TrainingService.Features.TrainingPrograms.Domain.Entities
 {
     public class TrainingProgram

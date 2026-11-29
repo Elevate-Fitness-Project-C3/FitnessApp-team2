@@ -8,6 +8,11 @@ using Microsoft.IdentityModel.Tokens;
 using TrainingService.Data;
 using TrainingService.Features.Exercises;
 using TrainingService.Features.ProgramWorkout.Create;
+using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
+using TrainingService.Features.PublishAndArchiveTrainingPrograms.Orchestrators;
+using TrainingService.Features.Workouts.Create;
+using TrainingService.Features.Workouts.Delete;
+using TrainingService.Features.Workouts.Update;
 using TrainingService.Infrastructure.Repositories.Classes;
 using TrainingService.Repositories.Interfaces;
 using TrainingService.TrainingProgram.EndPoints;
@@ -40,6 +45,15 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Register orchestrators
 builder.Services.AddScoped<CreateProgramWorkoutOrchestrator>();
+
+builder.Services.AddScoped<ValidateProgramOrchestrator>();
+builder.Services.AddScoped<PublishProgramOrchestrator>();
+builder.Services.AddScoped<ArchiveProgramOrchestrator>();
+
+builder.Services.AddScoped<CreateWorkoutOrchestrator>();
+builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
+builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
+
 
 // Configure JSON enum serialization
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -74,7 +88,7 @@ if (string.IsNullOrWhiteSpace(secretKey))
             var trimmed = line.Trim();
             if (trimmed.StartsWith("JWT_SECRET_KEY=", StringComparison.OrdinalIgnoreCase))
             {
-                secretKey = trimmed["JWT_SECRET_KEY=".Length..].Trim();
+                secretKey = trimmed["JWT_SECRET_KEY=".Length..].Trim().Trim('"', '\'');
                 break;
             }
         }
@@ -160,5 +174,6 @@ app.MapCreateWorkoutEndPoint();
 
 // Program Workout endpoints
 app.MapCreateProgramWorkoutEndPoint();
+app.MapTrainingProgramEndpoints();
 
 app.Run();

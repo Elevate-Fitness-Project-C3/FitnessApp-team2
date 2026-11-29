@@ -4,11 +4,11 @@ using ProgramWorkoutEntity = TrainingService.Features.ProgramWorkout.Domain.Enti
 
 namespace TrainingService.Features.ProgramWorkout.Create;
 
-public record CreateProgramWorkoutCommand(
-    int ProgramId,
-    int WorkoutId,
-    int WeekNumber,
-    int DayNumber);
+//public record CreateProgramWorkoutCommand(
+//    int ProgramId,
+//    int WorkoutId,
+//    int WeekNumber,
+//    int DayNumber);
 
 public record CreateProgramWorkoutEntityCommand(
     int ProgramId,

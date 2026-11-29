@@ -2,7 +2,6 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Features.TrainingPrograms.DTOs;
 using TrainingService.Features.TrainingPrograms.Get;
-using TrainingService.Features.TrainingPrograms.PublishProgram;
 using TrainingService.TrainingProgram.Commands;
 using TrainingService.Validation;
 
@@ -10,7 +9,7 @@ namespace TrainingService.TrainingProgram.EndPoints
 {
     public static class CreateTrainingProgramEndPoint
     {
-        public static void MapTrainingProgramEndpoints(this IEndpointRouteBuilder app)
+        public static void MapCreateTrainingProgramEndPoint(this IEndpointRouteBuilder app)
         {
             var groupV1 = app.MapGroup("/api/v1/training-programs")
                 .WithTags("TrainingPrograms");
@@ -42,29 +41,6 @@ namespace TrainingService.TrainingProgram.EndPoints
             .RequireAuthorization("AdminOnly")
             .Produces<int>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
-
-            // PATCH /{id}/publish - Publish Training Program (Admin only)
-            group.MapPatch("{id:int}/publish", async (int id, IMediator mediator) =>
-            {
-                try
-                {
-                    await mediator.Send(new PublishTrainingProgramCommand(id));
-                    return Results.NoContent();
-                }
-                catch (KeyNotFoundException exception)
-                {
-                    return Results.NotFound(new ProblemDetails
-                    {
-                        Title = "Not Found",
-                        Detail = exception.Message,
-                        Status = StatusCodes.Status404NotFound
-                    });
-                }
-            })
-            .WithName($"PublishTrainingProgram_{group.GetHashCode()}")
-            .RequireAuthorization("AdminOnly")
-            .Produces(StatusCodes.Status204NoContent)
-            .Produces(StatusCodes.Status404NotFound);
 
             // GET - Browse Published Training Programs Catalog (Public / AllowAnonymous, TR-U01 / AC 01 & AC 04)
             group.MapGet("", async (
@@ -116,12 +92,6 @@ namespace TrainingService.TrainingProgram.EndPoints
             .AllowAnonymous()
             .Produces<PublishedProgramDetailsDTO>(StatusCodes.Status200OK)
             .Produces<ProblemDetails>(StatusCodes.Status404NotFound);
-        }
-
-        // Retained for Program.cs compatibility
-        public static void MapCreateTrainingProgramEndPoint(this IEndpointRouteBuilder app)
-        {
-            app.MapTrainingProgramEndpoints();
         }
     }
 }

@@ -1,3 +1,4 @@
+
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -5,7 +6,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${SQL_SERVER_PASSWORD:?Set SQL_SERVER_PASSWORD in .env}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
     ports:
       - "127.0.0.1:14330:1433"
     volumes:
@@ -42,7 +43,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
-      ConnectionStrings__IdentityDatabase: 'Server=sqlserver,1433;Database=gym-idntity;User Id=sa;Password="${SQL_SERVER_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      ConnectionStrings__IdentityDatabase: 'Server=sqlserver,1433;Database=gym-idntity;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
       EmailSettings__LocalInbox: "true"
       EmailSettings__Host: mailpit
       EmailSettings__Port: 1025
@@ -50,7 +51,7 @@ services:
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: gym
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
-      Jwt__SecretKey: ${JWT_SECRET_KEY:-}
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
     ports:
       - "127.0.0.1:5003:8080"
     depends_on:
@@ -69,6 +70,24 @@ services:
       context: .
       dockerfile: FitnessProfileService/Dockerfile
 
+  nutritionservice:
+    build:
+      context: .
+      dockerfile: NutritionService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__NutritionDb: 'Server=sqlserver,1433;Database=gym-nutrition;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      Jwt__Issuer: fittnesservices
+      Jwt__Audience: angular
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      Snowflake__WorkerId: 1
+    ports:
+      - "127.0.0.1:5004:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
   trainingservice:
     build:
       context: .
@@ -76,13 +95,13 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: 8080
-      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=ElevateFitness_TrainingDb;User Id=sa;Password="${SQL_SERVER_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=ElevateFitness_TrainingDb;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: gym
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
       Jwt__Issuer: fittnesservices
       Jwt__Audience: angular
-      Jwt__SecretKey: ${JWT_SECRET_KEY:-}
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
     ports:
       - "127.0.0.1:5296:8080"
     depends_on:
