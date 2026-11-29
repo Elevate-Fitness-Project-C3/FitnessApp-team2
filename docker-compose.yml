@@ -23,12 +23,17 @@ services:
     hostname: gym-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: gym
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-gym-dev-password}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
 
   mailpit:
     image: axllent/mailpit:v1.27.0
@@ -50,7 +55,7 @@ services:
       EmailSettings__SenderEmail: identity@gym.test
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: gym
-      RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
       Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
     ports:
       - "127.0.0.1:5003:8080"
@@ -59,16 +64,31 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   fitnessprofileservice:
-    environment:
-      RabbitMq__Host: rabbitmq
-      RabbitMq__Username: gym
-      RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
     image: ${DOCKER_REGISTRY-}fitnessprofileservice
     build:
       context: .
       dockerfile: FitnessProfileService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=FitnessProfileDb;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Username: gym
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      Jwt__Issuer: fittnesservices
+      Jwt__Audience: angular
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+    ports:
+      - "127.0.0.1:5002:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   nutritionservice:
     build:
@@ -84,6 +104,34 @@ services:
       Snowflake__WorkerId: 1
     ports:
       - "127.0.0.1:5004:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  trainingservice:
+    build:
+      context: .
+      dockerfile: TrainingService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=ElevateFitness_TrainingDb;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+    ports:
+      - "127.0.0.1:5005:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  progressservice:
+    build:
+      context: .
+      dockerfile: ProgressService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=ProgressDb;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+    ports:
+      - "127.0.0.1:5006:8080"
     depends_on:
       sqlserver:
         condition: service_healthy
