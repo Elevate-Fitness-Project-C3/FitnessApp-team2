@@ -2,6 +2,9 @@ using System.Text.Json.Serialization;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using TrainingService.Features.ProgramWorkout.Create;
+using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
+using TrainingService.Features.PublishAndArchiveTrainingPrograms.Orchestrators;
 using TrainingService.Data;
 using TrainingService.Infrastructure.Repositories.Classes;
 using TrainingService.Repositories.Interfaces;
@@ -12,6 +15,7 @@ using TrainingService.Features.Exercises;
 using TrainingService.Features.Workouts.Create;
 using TrainingService.Features.Workouts.Update;
 using TrainingService.Features.Workouts.Delete;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,9 +30,9 @@ builder.Services.AddDbContext<
     options => options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddDbContext<TrainingDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+//builder.Services.AddDbContext<TrainingDbContext>(options =>
+//    options.UseSqlServer(
+//        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Register repositories
 builder.Services.AddScoped(
@@ -40,9 +44,15 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Register orchestrators
 builder.Services.AddScoped<CreateProgramWorkoutOrchestrator>();
+
+builder.Services.AddScoped<ValidateProgramOrchestrator>();
+builder.Services.AddScoped<PublishProgramOrchestrator>();
+builder.Services.AddScoped<ArchiveProgramOrchestrator>();
+
 builder.Services.AddScoped<CreateWorkoutOrchestrator>();
 builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
 builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
+
 
 // Configure JSON enum serialization
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -99,5 +109,6 @@ app.MapCreateWorkoutEndPoint();
 
 // Program Workout endpoints
 app.MapCreateProgramWorkoutEndPoint();
+app.MapTrainingProgramEndpoints();
 
 app.Run();

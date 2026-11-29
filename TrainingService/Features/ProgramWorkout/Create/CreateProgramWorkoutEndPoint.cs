@@ -5,7 +5,7 @@ public static class CreateProgramWorkoutEndPoint
     public static void MapCreateProgramWorkoutEndPoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/program-workouts", async (
-            CreateProgramWorkoutCommand command,
+            CreateProgramWorkoutEntityCommand command,
             CreateProgramWorkoutOrchestrator orchestrator,
             CancellationToken cancellationToken) =>
         {
