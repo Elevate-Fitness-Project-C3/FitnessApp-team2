@@ -4,6 +4,7 @@ using IdentityService.DataAccess;
 using IdentityService.Features.Register.Commands;
 using IdentityService.Features.Register.Notifications;
 using IdentityService.Features.Register.Queries;
+using IdentityService.Features.Register.Validators;
 using IdentityService.Features.Register.ViewModels;
 using MassTransit;
 using MediatR;
@@ -23,105 +24,79 @@ public sealed class RegisterOrchestrator
         _unitOfWork = unitOfWork;
         _publisher = publisher;
     }
+
     public async Task<RequestResponse<RegisterViewModel>> Handle(RegisterCommand command, CancellationToken cancellationToken)
     {
+        var errors = RegisterValidator.Validate(command);
+        if (errors.Count > 0)
+            return RequestResponse<RegisterViewModel>.Fail("Invalid registration details.", errors: errors);
 
-        var email = command.Email!.Trim();
-        string userId = null!;
+        var email = command.Email.Trim();
         SendVerificationEmailNotification verificationEmail = null!;
-        // email exist 
-        var existEmail = await _mediator.Send(new EmailExistsQuery(email));
+        var lookup = await _mediator.Send(new EmailExistsQuery(email), cancellationToken);
 
-        if (!existEmail.Success)
+        if (!lookup.Success)
         {
             return RequestResponse<RegisterViewModel>.Fail(
-                message: "Registration failed .",
-                statusCode: StatusCodes.Status409Conflict,
-                errors: new Dictionary<string, string[]>
-                {
-                    ["email"] = ["This email is already registered."]
-                });
+                lookup.Message, lookup.StatusCode, lookup.Errors, lookup.ErrorCode);
         }
-        try
+
+        if (lookup.Data!.Exists)
+            return RegistrationErrors.EmailAlreadyRegistered<RegisterViewModel>();
+
+        if (lookup.Data!.Exists)
+            return RequestResponse<RegisterViewModel>.Fail("Email is already registered.",
+                StatusCodes.Status409Conflict, errorCode: "email_already_registered");
+
+        var result = await _unitOfWork.ExecuteAsync(async () =>
         {
-            await _unitOfWork.ExecuteAsync(async () =>
+            var user = await _mediator.Send(new CreateUserCommand(command.Name, email, command.Password), cancellationToken);
+
+            if (!user.Success)
             {
-                var user = await _mediator.Send(new CreateUserCommand(command.Name, email, command.Password),cancellationToken);
+                return RequestResponse<RegisterViewModel>.Fail(user.Message, user.StatusCode, user.Errors, user.ErrorCode);
+            }
 
-                if (!user.Success)
-                {
-                    throw new RegistrationFailedException(user.Message, user.StatusCode, user.Errors, user.ErrorCode);
-                }
+            var userId = user.Data!.UserId;
 
-                 userId = user.Data!.UserId;
+            var role = await _mediator.Send(new AssignUserRoleCommand(userId), cancellationToken);
 
-                var role = await _mediator.Send( new AssignUserRoleCommand(userId), cancellationToken);
+            if (!role.Success)
+            {
+                return RequestResponse<RegisterViewModel>.Fail(role.Message, role.StatusCode, role.Errors, role.ErrorCode);
+            }
 
-                if (!role.Success)
-                {
-                    throw new RegistrationFailedException( role.Message, role.StatusCode, role.Errors, role.ErrorCode);
-                }
+            var otp = await _mediator.Send(new CreateEmailVerificationCodeCommand(userId), cancellationToken);
 
-                var otp = await _mediator.Send(new CreateEmailVerificationCodeCommand(userId), cancellationToken);
+            if (!otp.Success)
+            {
+                return RequestResponse<RegisterViewModel>.Fail(otp.Message, otp.StatusCode, otp.Errors, otp.ErrorCode);
+            }
 
-                if (!otp.Success)
-                {
-                    throw new RegistrationFailedException( otp.Message, otp.StatusCode, otp.Errors, otp.ErrorCode);
-                }
+            var code = otp.Data!;
+            verificationEmail = new SendVerificationEmailNotification(email, code.Code, code.ExpiresAtUtc);
 
-                var code = otp.Data!;
+            await _publisher.Publish(new UserRegistered(userId), cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-                 verificationEmail = new SendVerificationEmailNotification(email, code.Code, code.ExpiresAtUtc);
+            return RequestResponse<RegisterViewModel>.Ok(new RegisterViewModel(userId, email, false, "pending"),
+                "Your account was created.", StatusCodes.Status201Created);
+        }, cancellationToken);
 
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
-            }, cancellationToken);
-        }
-        catch (RegistrationFailedException ex)
-        {
-            return ex.Result;
-        }
-        //messages
-        try
-        {
-            await _publisher.Publish(new UserRegistered(userId));
-            await _unitOfWork.SaveChangesAsync(); 
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException(
-                "The account was created, but the registration event could not be queued.", ex);
-        }
+        if (!result.Success)
+            return result;
 
         try
         {
             await _mediator.Publish(verificationEmail);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            throw new InvalidOperationException(
-              "The account was created, but the verification email could not be sent.", ex);
+            return RequestResponse<RegisterViewModel>.Fail(
+                "The account was created, but the verification email could not be sent.",
+                StatusCodes.Status503ServiceUnavailable, errorCode: "verification_email_failed");
         }
 
-        
-        ////////////
-        return RequestResponse<RegisterViewModel>.Ok( new RegisterViewModel(userId, email, false, "pending"),
-            "Your account was created.",
-            StatusCodes.Status201Created);
-
-
+        return result;
     }
-
-    private sealed class RegistrationFailedException(
-        string message,
-        int statusCode,
-        IDictionary<string, string[]>? errors,
-        string? errorCode) : Exception(message)
-    {
-        public RequestResponse<RegisterViewModel> Result { get; } = RequestResponse<RegisterViewModel>.Fail(message, statusCode, errors, errorCode);
-    }
-
 }
-
-
-
-
