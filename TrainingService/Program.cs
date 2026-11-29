@@ -1,10 +1,12 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using TrainingService.Features.ProgramWorkout.Create;
+using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
+using TrainingService.Features.PublishAndArchiveTrainingPrograms.Orchestrators;
 using TrainingService.Infrastructure.Repositories.Classes;
 using TrainingService.Repositories.Interfaces;
 using TrainingService.TrainingProgram.EndPoints;
 using TrainingService.Workout.EndPoints;
-using TrainingService.Features.ProgramWorkout.Create;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -18,6 +20,9 @@ builder.Services.AddDbContext<TrainingService.Infrastructure.Persistence.Trainin
 
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddScoped<CreateProgramWorkoutOrchestrator>();
+builder.Services.AddScoped<ValidateProgramOrchestrator>();
+builder.Services.AddScoped<PublishProgramOrchestrator>();
+builder.Services.AddScoped<ArchiveProgramOrchestrator>();
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -58,6 +63,7 @@ app.MapGet("/weatherforecast", () =>
 app.MapCreateTrainingProgramEndPoint();
 app.MapCreateWorkoutEndPoint();
 app.MapCreateProgramWorkoutEndPoint();
+app.MapTrainingProgramEndpoints();
 
 
 app.Run();
