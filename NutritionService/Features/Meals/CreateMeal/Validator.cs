@@ -1,5 +1,28 @@
+using FluentValidation;
+using NutritionService.Domain.Enums;
+
 namespace NutritionService.Features.Meals.CreateMeal;
 
-public sealed class CreateMealValidator
+public sealed class CreateMealValidator : AbstractValidator<CreateMealCommand>
 {
+    public CreateMealValidator()
+    {
+        RuleFor(x => x.Name)
+            .NotEmpty()
+            .WithMessage("Meal name is required.")
+            .MaximumLength(200)
+            .WithMessage("Meal name must not exceed 200 characters.");
+
+        RuleFor(x => x.MealType)
+            .Must(mt => Enum.IsDefined(mt))
+            .WithMessage("Meal type is invalid.");
+
+        RuleFor(x => x.CaloriesKcal)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("Calories must not be negative.");
+
+        RuleFor(x => x.ProteinGrams)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("Protein grams must not be negative.");
+    }
 }
