@@ -33,6 +33,7 @@ namespace FitnessProfileService.Features.ReviewBodyMeasurements.Handlers
         .OrderByDescending(x => x.RecordedAt)
         .ThenByDescending(x => x.MeasurementId)
         .Select(x => new BodyMeasurementDto(
+            x.MeasurementId.ToString(),
             x.HeightCm,
             x.WeightKg,
             x.RecordedAt
