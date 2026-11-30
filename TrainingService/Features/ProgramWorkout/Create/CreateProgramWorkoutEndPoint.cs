@@ -1,11 +1,11 @@
-﻿namespace TrainingService.Features.ProgramWorkout.Create;
+namespace TrainingService.Features.ProgramWorkout.Create;
 
 public static class CreateProgramWorkoutEndPoint
 {
     public static void MapCreateProgramWorkoutEndPoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/program-workouts", async (
-            CreateProgramWorkoutCommand command,
+            CreateProgramWorkoutEntityCommand command,
             CreateProgramWorkoutOrchestrator orchestrator,
             CancellationToken cancellationToken) =>
         {
@@ -31,6 +31,7 @@ public static class CreateProgramWorkoutEndPoint
             }
         })
         .WithName("CreateProgramWorkout")
-        .WithTags("ProgramWorkouts");
+        .WithTags("ProgramWorkouts")
+        .RequireAuthorization("AdminOnly");
     }
 }
