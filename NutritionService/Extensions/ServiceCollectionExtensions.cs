@@ -34,6 +34,10 @@ public static class ServiceCollectionExtensions
             INutritionPreferenceRepository,
             NutritionPreferenceRepository>();
 
+        services.AddScoped<
+            IMealRepository,
+            MealRepository>();
+
         var assembly = typeof(ServiceCollectionExtensions).Assembly;
 
         services.AddMediatR(mediatrConfiguration =>
