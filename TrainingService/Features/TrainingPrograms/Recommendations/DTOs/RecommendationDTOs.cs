@@ -1,26 +1,6 @@
+using TrainingService.Features.TrainingPrograms.Recommendations.Enums;
+
 namespace TrainingService.Features.TrainingPrograms.Recommendations.DTOs;
-
-public enum ProfileOnboardingStatus
-{
-    NotStarted = 1,
-    InProgress = 2,
-    Completed = 3
-}
-
-public enum ProfileFitnessGoal
-{
-    LoseWeight = 1,
-    BuildMuscle = 2,
-    ImproveFitness = 3,
-    MaintainWeight = 4
-}
-
-public enum ProfileExperienceLevel
-{
-    Beginner = 1,
-    Intermediate = 2,
-    Advanced = 3
-}
 
 public sealed record UserFitnessPreferencesDto
 {

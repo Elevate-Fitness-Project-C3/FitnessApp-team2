@@ -1,4 +1,5 @@
 using TrainingService.Features.TrainingPrograms.Recommendations.DTOs;
+using TrainingService.Features.TrainingPrograms.Recommendations.Enums;
 using TrainingService.Features.TrainingPrograms.Recommendations.Exceptions;
 using TrainingService.Features.TrainingPrograms.Recommendations.Queries;
 using static TrainingService.TrainingProgram.Enums.Enums;
