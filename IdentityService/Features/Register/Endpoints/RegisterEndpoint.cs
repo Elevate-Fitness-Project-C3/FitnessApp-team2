@@ -13,12 +13,10 @@ public static class RegisterEndpoint
             .WithName("Register")
             .WithTags("Identity")
             .AllowAnonymous()
-            .RequireRateLimiting("registration")
             .Produces<RequestResponse<RegisterViewModel>>(StatusCodes.Status201Created)
             .Produces<RequestResponse<RegisterViewModel>>(StatusCodes.Status400BadRequest)
             .Produces<RequestResponse<RegisterViewModel>>(StatusCodes.Status409Conflict)
-            .Produces<RequestResponse<RegisterViewModel>>(StatusCodes.Status503ServiceUnavailable)
-            .Produces<RequestResponse<object>>(StatusCodes.Status429TooManyRequests);
+            .Produces<RequestResponse<RegisterViewModel>>(StatusCodes.Status503ServiceUnavailable);
         return endpoints;
     }
 

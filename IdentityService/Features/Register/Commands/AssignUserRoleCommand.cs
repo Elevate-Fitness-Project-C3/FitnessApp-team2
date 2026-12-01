@@ -31,6 +31,7 @@ public sealed record AssignUserRoleCommand(string UserId) : IRequest<RequestResp
             }
 
             var role =await _userManager.AddToRoleAsync(user,RoleNames.User);
+
             if (!role.Succeeded)
             {
                 var errors = new Dictionary<string, string[]>
