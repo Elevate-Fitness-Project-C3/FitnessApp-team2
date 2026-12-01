@@ -121,6 +121,8 @@ services:
       Jwt__Issuer: fittnesservices
       Jwt__Audience: angular
       Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      Services__FitnessProfile__BaseUrl: http://fitnessprofileservice:8080
+      Services__FitnessProfile__ProfileEndpoint: /api/fitness-profile/me
     ports:
       - "127.0.0.1:5005:8080"
     depends_on:
