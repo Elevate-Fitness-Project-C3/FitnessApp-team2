@@ -7,7 +7,7 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
       MSSQL_SA_PASSWORD: ${SQL_SERVER_PASSWORD:?Set SQL_SERVER_PASSWORD in .env}
-      ports:
+    ports:
       - "127.0.0.1:14330:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
@@ -46,7 +46,8 @@ services:
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: gym
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
-      Jwt__SecretKey: ${JWT_SECRET_KEY:-}
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      Database__ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS_ON_STARTUP:-false}
     ports:
       - "127.0.0.1:5003:8080"
     depends_on:
@@ -55,6 +56,7 @@ services:
 
   fitnessprofileservice:
     environment:
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: gym
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
