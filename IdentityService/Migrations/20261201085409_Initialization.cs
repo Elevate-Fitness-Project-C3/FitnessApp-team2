@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace IdentityService.Migrations
 {
     /// <inheritdoc />
-    public partial class initial : Migration
+    public partial class Initialization : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -206,8 +206,8 @@ namespace IdentityService.Migrations
                     CodeHash = table.Column<string>(type: "nvarchar(512)", maxLength: 512, nullable: false),
                     CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
                     ExpiresAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UsedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
                     AttemptCount = table.Column<int>(type: "int", nullable: false),
+                    UsedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Version = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
                 },
                 constraints: table =>
@@ -222,7 +222,7 @@ namespace IdentityService.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "RefreshSessions",
+                name: "refreshTokens",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -232,9 +232,9 @@ namespace IdentityService.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_RefreshSessions", x => x.Id);
+                    table.PrimaryKey("PK_refreshTokens", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_RefreshSessions_AspNetUsers_UserId",
+                        name: "FK_refreshTokens_AspNetUsers_UserId",
                         column: x => x.UserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
@@ -358,14 +358,14 @@ namespace IdentityService.Migrations
                 column: "Created");
 
             migrationBuilder.CreateIndex(
-                name: "IX_RefreshSessions_TokenHash",
-                table: "RefreshSessions",
+                name: "IX_refreshTokens_TokenHash",
+                table: "refreshTokens",
                 column: "TokenHash",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_RefreshSessions_UserId",
-                table: "RefreshSessions",
+                name: "IX_refreshTokens_UserId",
+                table: "refreshTokens",
                 column: "UserId");
         }
 
@@ -394,7 +394,7 @@ namespace IdentityService.Migrations
                 name: "OutboxMessage");
 
             migrationBuilder.DropTable(
-                name: "RefreshSessions");
+                name: "refreshTokens");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");

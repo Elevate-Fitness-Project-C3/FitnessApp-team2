@@ -1,5 +1,9 @@
+using FluentValidation;
+using IdentityService.Common.ResultPattern;
+using IdentityService.Features.Register.Commands;
+using IdentityService.Features.Register.ViewModels;
+using IdentityService.Features.Register.Validators;
 using System.Text;
-using System.Threading.RateLimiting;
 using IdentityService.DataAccess;
 using IdentityService.DataAccess.Context;
 using IdentityService.DataAccess.Repositories;
@@ -43,11 +47,19 @@ public static class ServiceRegistration
         // services config
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-        services.AddScoped<IEmailSender, EmailSender>();
         services.AddScoped<UnitOfWork>();
         services.AddMediatR(typeof(ServiceRegistration).Assembly);
+        services.AddScoped<IValidator<RegisterCommand>, RegisterValidator>();
+        services.AddTransient<IPipelineBehavior<RegisterCommand
+            , RequestResponse<RegisterViewModel>>, RegisterValidationBehavior>();
         services.AddAuthorization();
-
+        // emailsetting 
+        var EmailSetting = configuration
+            .GetRequiredSection("EmailSettings")
+            .Get<EmailSettings>()
+            ?? throw new InvalidOperationException("EmailSettings is missing.");
+        services.AddSingleton(EmailSetting);
+        services.AddScoped<IEmailSender, EmailSender>();
 
         // jwt config 
 
