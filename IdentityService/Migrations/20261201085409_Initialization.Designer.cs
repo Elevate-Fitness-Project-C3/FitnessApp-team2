@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace IdentityService.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261123011852_initial")]
-    partial class initial
+    [Migration("20261201085409_Initialization")]
+    partial class Initialization
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -137,7 +137,7 @@ namespace IdentityService.Migrations
                     b.ToTable("EmailVerificationCodes");
                 });
 
-            modelBuilder.Entity("IdentityService.Domain.Entities.RefreshSession", b =>
+            modelBuilder.Entity("IdentityService.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -162,7 +162,7 @@ namespace IdentityService.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshSessions");
+                    b.ToTable("refreshTokens");
                 });
 
             modelBuilder.Entity("MassTransit.EntityFrameworkCoreIntegration.InboxState", b =>
@@ -479,7 +479,7 @@ namespace IdentityService.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("IdentityService.Domain.Entities.RefreshSession", b =>
+            modelBuilder.Entity("IdentityService.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("IdentityService.Domain.Entities.ApplicationUser", "User")
                         .WithMany()
