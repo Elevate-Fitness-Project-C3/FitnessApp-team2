@@ -14,9 +14,7 @@ public sealed class CreateProgramWorkoutOrchestrator
         _mediator = mediator;
     }
 
-    public async Task<int> Execute(
-        CreateProgramWorkoutCommand request,
-        CancellationToken cancellationToken)
+    public async Task<int> Execute(CreateProgramWorkoutEntityCommand request, CancellationToken cancellationToken)
     {
         var program = await _mediator.Send(
             new GetTrainingProgramByIdQuery(request.ProgramId),

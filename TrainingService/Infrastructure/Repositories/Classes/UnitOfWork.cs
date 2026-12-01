@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using TrainingService.Infrastructure.Persistence;
 using TrainingService.Repositories.Interfaces;
@@ -9,8 +11,16 @@ namespace TrainingService.Infrastructure.Repositories.Classes
     {
         private readonly TrainingProgramDbContext _context;
         private readonly ConcurrentDictionary<Type, object> _repositories = new();
+        private readonly Dictionary<string, List<EntitySnapshot>> _savepoints = new();
         private IDbContextTransaction? _transaction;
         private int _depth = 0;
+
+        private class EntitySnapshot
+        {
+            public EntityEntry Entry { get; set; } = null!;
+            public EntityState State { get; set; }
+            public Dictionary<string, object?> Values { get; set; } = new();
+        }
 
         public UnitOfWork(TrainingProgramDbContext context)
         {
@@ -43,6 +53,7 @@ namespace TrainingService.Infrastructure.Repositories.Classes
                 {
                     await _context.SaveChangesAsync();
                     await _transaction!.CommitAsync();
+                    _savepoints.Clear();
                 }
             }
             catch
@@ -50,6 +61,8 @@ namespace TrainingService.Infrastructure.Repositories.Classes
                 if (isOuterTransaction && _transaction != null)
                 {
                     await _transaction.RollbackAsync();
+                    _context.ChangeTracker.Clear();
+                    _savepoints.Clear();
                 }
 
                 throw;
@@ -84,6 +97,7 @@ namespace TrainingService.Infrastructure.Repositories.Classes
                 {
                     await _context.SaveChangesAsync();
                     await _transaction!.CommitAsync();
+                    _savepoints.Clear();
                 }
 
                 return result;
@@ -93,6 +107,8 @@ namespace TrainingService.Infrastructure.Repositories.Classes
                 if (isOuterTransaction && _transaction != null)
                 {
                     await _transaction.RollbackAsync();
+                    _context.ChangeTracker.Clear();
+                    _savepoints.Clear();
                 }
 
                 throw;
@@ -120,6 +136,26 @@ namespace TrainingService.Infrastructure.Repositories.Classes
             {
                 await _transaction.CreateSavepointAsync(name);
             }
+
+            // Snapshot the ChangeTracker state at this savepoint
+            var snapshot = new List<EntitySnapshot>();
+            foreach (var entry in _context.ChangeTracker.Entries())
+            {
+                var values = new Dictionary<string, object?>();
+                foreach (var prop in entry.CurrentValues.Properties)
+                {
+                    values[prop.Name] = entry.CurrentValues[prop];
+                }
+
+                snapshot.Add(new EntitySnapshot
+                {
+                    Entry = entry,
+                    State = entry.State,
+                    Values = values
+                });
+            }
+
+            _savepoints[name] = snapshot;
         }
 
         public async Task RollbackToSavePointAsync(string name)
@@ -128,11 +164,38 @@ namespace TrainingService.Infrastructure.Repositories.Classes
             {
                 await _transaction.RollbackToSavepointAsync(name);
             }
+
+            if (_savepoints.TryGetValue(name, out var snapshot))
+            {
+                var savedEntries = snapshot.ToDictionary(s => s.Entry);
+
+                // 1. Any entity tracked now that was not tracked at savepoint -> Detach
+                var currentEntries = _context.ChangeTracker.Entries().ToList();
+                foreach (var entry in currentEntries)
+                {
+                    if (!savedEntries.TryGetValue(entry, out var savedState))
+                    {
+                        entry.State = EntityState.Detached;
+                    }
+                    else
+                    {
+                        // 2. Restore properties and entity state
+                        foreach (var (propName, propVal) in savedState.Values)
+                        {
+                            entry.CurrentValues[propName] = propVal;
+                        }
+                        entry.State = savedState.State;
+                    }
+                }
+
+                _savepoints.Remove(name);
+            }
         }
 
         public void Dispose()
         {
             _transaction?.Dispose();
+            _savepoints.Clear();
         }
     }
 }

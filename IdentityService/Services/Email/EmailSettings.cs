@@ -6,6 +6,8 @@
 
         public int Port { get; set; }
 
+        public bool LocalInbox { get; set; }
+
         public string SenderName { get; set; } = string.Empty;
 
         public string SenderEmail { get; set; } = string.Empty;

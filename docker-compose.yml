@@ -1,4 +1,3 @@
-
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -6,7 +5,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${SQL_SERVER_PASSWORD:?Set SQL_SERVER_PASSWORD in .env}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
     ports:
       - "127.0.0.1:14330:1433"
     volumes:
@@ -23,12 +22,23 @@ services:
     hostname: gym-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: gym
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-gym-dev-password}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.27.0
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
   identityservice:
     build:
@@ -36,34 +46,105 @@ services:
       dockerfile: IdentityService/Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_HTTP_PORTS: 8080
-      ConnectionStrings__IdentityDatabase: 'Server=sqlserver,1433;Database=gym-idntity;User Id=sa;Password="${SQL_SERVER_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
-      EmailSettings__Host: ${SMTP_HOST:?Set SMTP_HOST}
-      EmailSettings__Port: "${SMTP_PORT:-587}"
-      EmailSettings__SenderEmail: ${SMTP_SENDER_EMAIL:?Set SMTP_SENDER_EMAIL}
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__IdentityDatabase: 'Server=sqlserver,1433;Database=gym-idntity;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      EmailSettings__LocalInbox: "${SMTP_LOCAL_INBOX:-true}"
+      EmailSettings__Host: ${SMTP_HOST:-mailpit}
+      EmailSettings__Port: "${SMTP_PORT:-1025}"
+      EmailSettings__SenderEmail: ${SMTP_SENDER_EMAIL:-identity@gym.test}
       EmailSettings__Username: ${SMTP_USERNAME:-}
-      EmailSettings__AppPassword: ${SMTP_APP_PASSWORD:?Set SMTP_APP_PASSWORD}
+      EmailSettings__AppPassword: ${SMTP_APP_PASSWORD:-}
+      Database__ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS_ON_STARTUP:-false}
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: gym
-      RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
       Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
-      Database__ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS_ON_STARTUP:-false}
     ports:
       - "127.0.0.1:5003:8080"
     depends_on:
       sqlserver:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   fitnessprofileservice:
-    environment:
-      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
-      RabbitMq__Host: rabbitmq
-      RabbitMq__Username: gym
-      RabbitMq__Password: ${RABBITMQ_PASSWORD:-gym-dev-password}
     image: ${DOCKER_REGISTRY-}fitnessprofileservice
     build:
       context: .
       dockerfile: FitnessProfileService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=FitnessProfileDb;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Username: gym
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      Jwt__Issuer: fittnesservices
+      Jwt__Audience: angular
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+    ports:
+      - "127.0.0.1:5002:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  nutritionservice:
+    build:
+      context: .
+      dockerfile: NutritionService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__NutritionDb: 'Server=sqlserver,1433;Database=gym-nutrition;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      Jwt__Issuer: fittnesservices
+      Jwt__Audience: angular
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      Snowflake__WorkerId: "1"
+    ports:
+      - "127.0.0.1:5004:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  trainingservice:
+    build:
+      context: .
+      dockerfile: TrainingService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=ElevateFitness_TrainingDb;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Username: gym
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      Jwt__Issuer: fittnesservices
+      Jwt__Audience: angular
+      Jwt__SecretKey: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+    ports:
+      - "127.0.0.1:5005:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  progressservice:
+    build:
+      context: .
+      dockerfile: ProgressService/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: 'Server=sqlserver,1433;Database=ProgressDb;User Id=sa;Password="${MSSQL_SA_PASSWORD}";Encrypt=True;TrustServerCertificate=True'
+    ports:
+      - "127.0.0.1:5006:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
 
 volumes:
   sqlserver-data:

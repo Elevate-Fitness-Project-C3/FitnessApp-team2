@@ -1,6 +1,4 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
-using TrainingService.Domain.Entities;
 using TrainingService.Repositories.Interfaces;
 using TrainingService.Validation;
 using TrainingService.Workout.DTOs;
@@ -54,28 +52,6 @@ namespace TrainingService.Workout.Commands
                 });
             }
 
-            // 3. Validate that every exercise entry refers to an existing ACTIVE exercise
-            var exerciseRepo = _unitOfWork.Repository<Exercise>();
-            var distinctExerciseIds = request.Exercises
-                .Select(e => e.ExerciseId)
-                .Distinct()
-                .ToList();
-
-            var activeExerciseIds = await exerciseRepo.GetAll()
-                .Where(e => distinctExerciseIds.Contains(e.Id) && e.IsActive)
-                .Select(e => e.Id)
-                .ToListAsync(cancellationToken);
-
-            if (activeExerciseIds.Count != distinctExerciseIds.Count)
-            {
-                var missingOrInactive = distinctExerciseIds.Except(activeExerciseIds).ToList();
-                throw new RequestValidationException(new Dictionary<string, string[]>
-                {
-                    { "Exercises", [$"The following exercise IDs were not found or are inactive in the catalog: {string.Join(", ", missingOrInactive)}."] }
-                });
-            }
-
-            // 4. Create Workout domain entity and populate ordered exercises
             var workout = new Entities.Workout
             {
                 Title = request.Title.Trim(),
@@ -97,7 +73,6 @@ namespace TrainingService.Workout.Commands
                 });
             }
 
-            // 5. Atomically persist via Unit of Work with ExecuteAsync
             return await _unitOfWork.ExecuteAsync(async () =>
             {
                 _workoutRepository.Add(workout);
