@@ -3,7 +3,8 @@ using IdentityService.Domain.Entities;
 using IdentityService.Features.Register.DTOs;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace IdentityService.Features.Register.Commands;
 
@@ -26,16 +27,31 @@ public record CreateUserCommand(string name, string email, string password) : IR
                 LockoutEnabled = true
             };
 
-           var result = await userManager.CreateAsync(user, command.password);
+            IdentityResult result;
+            try
+            {
+                result = await userManager.CreateAsync(user, command.password);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                // Another registration may have committed after the availability check.
+                if (await userManager.FindByEmailAsync(email) is null)
+                    throw;
 
+                return RegistrationErrors.EmailAlreadyRegistered<CreatedUserDto>();
+            }
 
             if (!result.Succeeded)
             {
-                var erroes = new Dictionary<string, string[]>
+                if (result.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+                    or nameof(IdentityErrorDescriber.DuplicateUserName)))
+                    return RegistrationErrors.EmailAlreadyRegistered<CreatedUserDto>();
+
+                var errors = new Dictionary<string, string[]>
                 {
                     ["register"] = result.Errors.Select(e => e.Description).ToArray()
                 };
-                return RequestResponse<CreatedUserDto>.Fail("regiater not success", 400, erroes);
+                return RequestResponse<CreatedUserDto>.Fail("Registration failed.", 400, errors);
 
             }
             return RequestResponse<CreatedUserDto>.Ok(new CreatedUserDto(user.Id));

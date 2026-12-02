@@ -4,7 +4,6 @@ using IdentityService.Domain.Entities;
 using IdentityService.Features.Register.DTOs;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using static MassTransit.ValidationResultExtensions;
 
 namespace IdentityService.Features.Register.Commands;
 
