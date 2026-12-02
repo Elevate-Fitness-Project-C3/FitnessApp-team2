@@ -1,4 +1,4 @@
-﻿namespace IdentityService.Services.Email
+namespace IdentityService.Services.Email
 {
     public class EmailSettings
     {

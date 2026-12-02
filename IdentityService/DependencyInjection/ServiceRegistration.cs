@@ -1,5 +1,6 @@
 using System.Text;
-using System.Threading.RateLimiting;
+using FluentValidation;
+using IdentityService.Common.ResultPattern;
 using IdentityService.DataAccess;
 using IdentityService.DataAccess.Context;
 using IdentityService.DataAccess.Repositories;
@@ -79,11 +80,8 @@ public static class ServiceRegistration
             RegisterValidator>();
 
         services.AddTransient<
-            IPipelineBehavior<
-                RegisterCommand,
-                RequestResponse<RegisterViewModel>>,
+            IPipelineBehavior<RegisterCommand, RequestResponse<RegisterViewModel>>,
             RegisterValidationBehavior>();
-
 
         // 6. Application Services
 
@@ -145,6 +143,8 @@ public static class ServiceRegistration
                         [SecurityAlgorithms.HmacSha256]
                 };
         });
+
+        services.AddAuthorization();
 
         return services;
     }
