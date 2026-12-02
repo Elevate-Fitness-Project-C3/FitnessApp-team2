@@ -37,10 +37,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// Middleware
-app.UseHttpsRedirection();
+
 app.UseRouting();
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

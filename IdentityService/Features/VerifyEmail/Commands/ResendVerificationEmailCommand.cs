@@ -21,16 +21,21 @@ public sealed record ResendVerificationEmailCommand(string? Email) : IRequest<Re
         public async Task<RequestResponse> Handle(ResendVerificationEmailCommand request, CancellationToken cancellationToken)
         {
             var email = request.Email?.Trim();
+
             if (email is not { Length: > 0 and <= 256 } || !MailAddress.TryCreate(email, out var address) || address.Address != email)
                 return RequestResponse.Fail("Enter a valid email address.");
 
             var accepted = RequestResponse.Ok("If verification is pending, check your email. Allow one minute between requests.", 202);
             var normalized = normalizer.NormalizeEmail(email);
+
             var cutoff = DateTime.UtcNow.AddMinutes(-1);
+
             var eligible = codes.Get(code => code.User.NormalizedEmail == normalized && !code.User.EmailConfirmed
                 && code.User.IsEnabled && code.CreatedAtUtc <= cutoff);
+
             var recipient = await eligible.Select(code => new { code.UserId, code.User.Email })
                 .SingleOrDefaultAsync(cancellationToken);
+
             if (recipient is null)
                 return accepted;
 
