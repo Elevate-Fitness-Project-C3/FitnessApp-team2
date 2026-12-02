@@ -1,31 +1,27 @@
-using IdentityService.Features.Register.Commands;
 using System.Net.Mail;
+using FluentValidation;
+using IdentityService.Features.Register.Commands;
 
 namespace IdentityService.Features.Register.Validators;
 
-public static class RegisterValidator
+public sealed class RegisterValidator : AbstractValidator<RegisterCommand>
 {
-    public const int MinimumPasswordLength = 15;
-    public const int MaximumPasswordLength = 128;
-
-    public static Dictionary<string, string[]> Validate(RegisterCommand request)
+    public RegisterValidator()
     {
-        var errors = new Dictionary<string, string[]>();
+        RuleFor(command => (command.Name ?? string.Empty).Trim())
+            .NotEmpty().MaximumLength(200)
+            .OverridePropertyName("name");
 
-        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 200)
-            errors["name"] = ["Enter a name between 1 and 200 characters."];
+        RuleFor(command => (command.Email ?? string.Empty).Trim())
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().MaximumLength(256)
+            .Must(email => MailAddress.TryCreate(email, out var address) && address.Address == email)
+            .WithMessage("Enter a valid email address.")
+            .OverridePropertyName("email");
 
-        var email = request.Email?.Trim();
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 256 ||
-            !MailAddress.TryCreate(email, out var address) ||
-            address.DisplayName.Length > 0 || !string.Equals(address.Address, email, StringComparison.Ordinal))
-            errors["email"] = ["Enter a valid email address of up to 256 characters."];
-
-        if (string.IsNullOrWhiteSpace(request.Password) ||
-            request.Password.Length < MinimumPasswordLength ||
-            request.Password.Length > MaximumPasswordLength)
-            errors["password"] = ["Use a password between 15 and 128 characters."];
-
-        return errors;
+        RuleFor(command => command.Password)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().Length(10, 128)
+            .OverridePropertyName("password");
     }
 }

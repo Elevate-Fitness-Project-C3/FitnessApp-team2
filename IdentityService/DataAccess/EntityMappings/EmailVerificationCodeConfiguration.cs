@@ -8,6 +8,8 @@ public sealed class EmailVerificationCodeConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<EmailVerificationCode> code)
     {
+        code.Property<DateTime?>("UsedAtUtc");
+        code.Property<Guid>("Version").IsConcurrencyToken();
         code.HasKey(x => x.UserId);
         code.Property(x => x.CodeHash).HasMaxLength(512).IsRequired();
         code.HasOne(x => x.User).WithOne().HasForeignKey<EmailVerificationCode>(x => x.UserId);

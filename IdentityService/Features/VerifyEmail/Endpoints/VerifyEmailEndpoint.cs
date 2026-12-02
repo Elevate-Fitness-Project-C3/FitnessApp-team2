@@ -13,6 +13,15 @@ public static class VerifyEmailEndpoint
             var result = await mediator.Send(command, cancellationToken);
             return TypedResults.Json(result, statusCode: result.StatusCode);
         }).WithTags("Identity").AllowAnonymous();
+
+
+        endpoints.MapPost("/api/identity/resend-verification-email", async (
+            ResendVerificationEmailCommand command, IMediator mediator, CancellationToken cancellationToken) =>
+        {
+            var result = await mediator.Send(command, cancellationToken);
+            return TypedResults.Json(result, statusCode: result.StatusCode);
+        }).WithTags("Identity").AllowAnonymous();
+
         return endpoints;
     }
 }
