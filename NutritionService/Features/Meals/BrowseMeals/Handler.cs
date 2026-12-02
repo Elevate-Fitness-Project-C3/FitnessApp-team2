@@ -18,17 +18,16 @@ public sealed class BrowseMealsHandler
         BrowseMealsQuery query,
         CancellationToken cancellationToken)
     {
-        var meals = await _mealRepository.GetActiveMealsAsync(query.Search, cancellationToken);
-
-        var responses = meals
-            .Select(m => new BrowseMealsResponse(
+        var responses = await _mealRepository.GetActiveMealsAsync(
+            query.Search,
+            m => new BrowseMealsResponse(
                 m.Id,
                 m.Name,
                 m.MealType,
                 m.CaloriesKcal,
-                m.ProteinGrams))
-            .ToList();
+                m.ProteinGrams),
+            cancellationToken);
 
-        return Result.Success<IReadOnlyList<BrowseMealsResponse>>(responses);
+        return Result.Success(responses);
     }
 }
