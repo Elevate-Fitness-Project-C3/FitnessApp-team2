@@ -39,7 +39,10 @@ public sealed class RegisterOrchestrator
 
         if (existingEmail.Data!.Exists)
         {
-            return RegistrationErrors.EmailAlreadyRegistered<RegisterViewModel>();
+            return RequestResponse<RegisterViewModel>.Fail(
+                "Email already exists.",
+                StatusCodes.Status409Conflict,
+                errorCode: "email_already_exists");
         }
         var result = await _unitOfWork.ExecuteAsync(async () =>
         {

@@ -1,7 +1,5 @@
-using System.Threading.RateLimiting;
 using System.Text;
-using FluentValidation;
-using IdentityService.Common.ResultPattern;
+using System.Threading.RateLimiting;
 using IdentityService.DataAccess;
 using IdentityService.DataAccess.Context;
 using IdentityService.DataAccess.Repositories;
@@ -146,19 +144,6 @@ public static class ServiceRegistration
                     ValidAlgorithms =
                         [SecurityAlgorithms.HmacSha256]
                 };
-        });
-
-
-        // 9. Authorization
-
-        services.AddAuthorization();
-
-        services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy("registration", context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
         });
 
         return services;
