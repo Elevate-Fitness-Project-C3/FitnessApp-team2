@@ -4,7 +4,7 @@ using MimeKit;
 
 namespace IdentityService.Services.Email;
 
-public class EmailSender( EmailSettings settings) : IEmailSender
+public class EmailSender(EmailSettings settings, IHostEnvironment environment) : IEmailSender
 {
     public async Task SendEmailAsync(string email, string subject,
         string htmlMessage, CancellationToken cancellationToken)
@@ -34,6 +34,12 @@ public class EmailSender( EmailSettings settings) : IEmailSender
 
         if (settings.Port is < 1 or > 65535)
             throw new InvalidOperationException("EmailSettings:Port must be between 1 and 65535.");
+
+        if (environment.IsDevelopment() && settings.LocalInbox)
+        {
+            await client.ConnectAsync(settings.Host, settings.Port, SecureSocketOptions.None, token);
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(settings.AppPassword))
             throw new InvalidOperationException("EmailSettings:AppPassword is missing.");
