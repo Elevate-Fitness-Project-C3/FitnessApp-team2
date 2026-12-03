@@ -80,11 +80,8 @@ public static class ServiceRegistration
             RegisterValidator>();
 
         services.AddTransient<
-            IPipelineBehavior<
-                RegisterCommand,
-                RequestResponse<RegisterViewModel>>,
+            IPipelineBehavior<RegisterCommand, RequestResponse<RegisterViewModel>>,
             RegisterValidationBehavior>();
-
 
         // 6. Application Services
 
@@ -146,9 +143,6 @@ public static class ServiceRegistration
                         [SecurityAlgorithms.HmacSha256]
                 };
         });
-
-
-        // 9. Authorization
 
         services.AddAuthorization();
 

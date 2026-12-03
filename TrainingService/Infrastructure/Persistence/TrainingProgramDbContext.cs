@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingService.Domain.Entities;
 using TrainingService.Features.ProgramWorkout.Domain.Entities;
+using TrainingService.Features.UserTrainingPrograms.Domain.Entities;
+using TrainingService.Features.WorkoutSessions.Domain.Entities;
 using TrainingProgramEntity = TrainingService.Features.TrainingPrograms.Domain.Entities.TrainingProgram;
 using WorkoutEntity = TrainingService.Workout.Entities.Workout;
 using TrainingService.Workout.Entities;
@@ -19,6 +21,8 @@ namespace TrainingService.Infrastructure.Persistence
         public DbSet<WorkoutEntity> Workouts { get; set; }
         public DbSet<WorkoutExercise> WorkoutExercises { get; set; }
         public DbSet<ProgramWorkout> ProgramWorkouts { get; set; }
+        public DbSet<UserTrainingProgram> UserTrainingPrograms { get; set; }
+        public DbSet<WorkoutSession> WorkoutSessions { get; set; }
         public DbSet<Exercise> Exercises { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NutritionService.Domain.Entities;
 using NutritionService.Domain.Repositories;
@@ -19,18 +20,40 @@ public sealed class MealRepository : IMealRepository
             .SingleOrDefaultAsync(m => m.Id == id, cancellationToken);
     }
 
-    public Task<Meal?> GetActiveByIdAsync(Guid id, CancellationToken cancellationToken)
+    public Task<TResult?> GetActiveByIdAsync<TResult>(
+        Guid id,
+        Expression<Func<Meal, TResult>> selector,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(selector);
+
         return _context.Meals
-            .SingleOrDefaultAsync(m => m.Id == id && m.IsActive, cancellationToken);
+            .AsNoTracking()
+            .Where(m => m.Id == id && m.IsActive)
+            .Select(selector)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Meal>> GetActiveMealsAsync(string? searchTerm, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TResult>> GetActiveMealsAsync<TResult>(
+        string? searchTerm,
+        Expression<Func<Meal, TResult>> selector,
+        CancellationToken cancellationToken)
     {
-        return await _context.Meals
-            .Where(m => m.IsActive)
-            .Where(m => string.IsNullOrWhiteSpace(searchTerm) || m.Name.Contains(searchTerm))
+        ArgumentNullException.ThrowIfNull(selector);
+
+        var query = _context.Meals
+            .AsNoTracking()
+            .Where(m => m.IsActive);
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            query = query.Where(m => m.Name.Contains(searchTerm));
+        }
+
+        return await query
             .OrderBy(m => m.Name)
+            .ThenBy(m => m.Id)
+            .Select(selector)
             .ToListAsync(cancellationToken);
     }
 
