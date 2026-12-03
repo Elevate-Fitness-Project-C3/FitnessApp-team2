@@ -19,20 +19,21 @@ public sealed class GetMealDetailsHandler
         GetMealDetailsQuery query,
         CancellationToken cancellationToken)
     {
-        var meal = await _mealRepository.GetActiveByIdAsync(query.MealId, cancellationToken);
+        var response = await _mealRepository.GetActiveByIdAsync(
+            query.MealId,
+            m => new GetMealDetailsResponse(
+                m.Id,
+                m.Name,
+                m.MealType,
+                m.CaloriesKcal,
+                m.ProteinGrams,
+                m.IsActive,
+                m.CreatedAtUtc,
+                m.UpdatedAtUtc),
+            cancellationToken);
 
-        if (meal is null)
+        if (response is null)
             return Result.Failure<GetMealDetailsResponse>(MealErrors.NotFound);
-
-        var response = new GetMealDetailsResponse(
-            meal.Id,
-            meal.Name,
-            meal.MealType,
-            meal.CaloriesKcal,
-            meal.ProteinGrams,
-            meal.IsActive,
-            meal.CreatedAtUtc,
-            meal.UpdatedAtUtc);
 
         return Result.Success(response);
     }
