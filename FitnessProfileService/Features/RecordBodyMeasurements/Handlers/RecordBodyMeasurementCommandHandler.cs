@@ -2,6 +2,7 @@
 using FitnessProfileService.Domain.Contracts;
 using FitnessProfileService.Domain.Entities;
 using FitnessProfileService.Features.RecordBodyMeasurements.Commands;
+using FitnessProfileService.Features.RecordBodyMeasurements.Enums;
 using FitnessProfileService.Features.RecordBodyMeasurements.Queries;
 using MediatR;
 
@@ -22,28 +23,35 @@ namespace FitnessProfileService.Features.RecordBodyMeasurements.Handlers
 
        public async Task<RequestResponse<bool>> Handle(RecordBodyMeasurementCommand request, CancellationToken cancellationToken)
         {
-            var hasRecentMeasurementResponse = await _mediator.Send(
-               new HasRecentMeasurementQuery(request.UserId),
+            var eligibilityResponse = await _mediator.Send(
+               new CheckMeasurementEligibilityQuery(request.UserId),
                cancellationToken);
-            if (hasRecentMeasurementResponse is null || !hasRecentMeasurementResponse.Success)
+            if (eligibilityResponse is null || !eligibilityResponse.Success||eligibilityResponse.Data == null)
             {
-                return new RequestResponse<bool>
-                {
-                    Success = false,
-                    StatusCode = 500,
-                    Message = "Failed to check for recent measurements.",
-                    Data = false
-                };
+                return  RequestResponse<bool>.Fail
+                (                "Failed to check for recent measurements.",500);
             }
-            if (hasRecentMeasurementResponse.Data)
+            switch (eligibilityResponse.Data.Status)
             {
-                return RequestResponse<bool>.Ok
-                (
-                    statusCode: 409,
-                    message: "A measurement has already been recorded within the last 24 hours.",
-                    data: false
-                );
+                case MeasurementEligibilityStatus.OnboardingNotCompleted:
+                    return RequestResponse<bool>.Fail(
+                        "User has not completed onboarding.",
+                        403);
+
+                case MeasurementEligibilityStatus.RecentMeasurementExists:
+                    return RequestResponse<bool>.Fail(
+                        "A measurement has already been recorded within the last 24 hours.",
+                        409);
+
+                case MeasurementEligibilityStatus.Eligible:
+                    break;
+
+                default:
+                    return RequestResponse<bool>.Fail(
+                        "Unknown measurement eligibility status.",
+                        500);
             }
+
 
             var bodyMeasurement = new BodyMeasurement
             {
@@ -55,17 +63,12 @@ namespace FitnessProfileService.Features.RecordBodyMeasurements.Handlers
 
             _bodyMeasurementRepository.Add(bodyMeasurement);
             var isSaved = await _bodyMeasurementRepository.SaveChangesAsync(cancellationToken) > 0;
-
             if (!isSaved)
             {
-                return new RequestResponse<bool>
-                {
-                    Success = false,
-                    StatusCode = 500,
-                    Message = "Failed to record body measurement.",
-                    Data = false
-                };
+                return RequestResponse<bool>.Fail(
+                    "Failed to record body measurement.", 500);
             }
+
 
             return RequestResponse<bool>.Ok(
                 statusCode: 201,
