@@ -14,7 +14,7 @@ public sealed record GetRefreshSessionQuery(string TokenHash) : IRequest<Refresh
         public Task<RefreshSessionDto?> Handle(GetRefreshSessionQuery query, CancellationToken cancellationToken)
         {
             var now = DateTimeOffset.UtcNow;
-            return sessions.Get(s => s.TokenHash == query.TokenHash && s.ExpiresAtUtc > now && s.User.EmailConfirmed && s.User.IsEnabled)
+            return sessions.Get(s => s.TokenHash == query.TokenHash && s.RotatedAtUtc == null && s.ExpiresAtUtc > now && s.User.EmailConfirmed && s.User.IsEnabled)
                 .Select(s => new RefreshSessionDto(s.UserId, s.User.Email!, s.ExpiresAtUtc))
                 .SingleOrDefaultAsync(cancellationToken);
         }

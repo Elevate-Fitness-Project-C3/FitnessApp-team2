@@ -1,6 +1,7 @@
 using IdentityService.DataAccess.Seeding;
 using IdentityService.DependencyInjection;
 using IdentityService.Features.Login.Endpoints;
+using IdentityService.Features.Logout.Endpoints;
 using IdentityService.Features.Register.Endpoints;
 using IdentityService.Features.VerifyEmail.Endpoints;
 using IdentityService.Messaging;
@@ -41,6 +42,7 @@ app.MapRegisterEndpoint();
 app.MapVerifyEmailEndpoint();
 app.MapLoginEndpoint();
 app.MapRefreshEndpoint();
+app.MapLogoutEndpoint();
 
 using (var scope = app.Services.CreateScope())
 {

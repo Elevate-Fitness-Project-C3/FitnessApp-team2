@@ -136,6 +136,9 @@ namespace IdentityService.Migrations
                     b.Property<DateTimeOffset>("ExpiresAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<DateTimeOffset?>("RotatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("TokenHash")
                         .IsConcurrencyToken()
                         .IsRequired()
