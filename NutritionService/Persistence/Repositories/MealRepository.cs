@@ -52,6 +52,7 @@ public sealed class MealRepository : IMealRepository
 
         return await query
             .OrderBy(m => m.Name)
+            .ThenBy(m => m.Id)
             .Select(selector)
             .ToListAsync(cancellationToken);
     }
