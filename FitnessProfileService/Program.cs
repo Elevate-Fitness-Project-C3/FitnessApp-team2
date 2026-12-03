@@ -2,6 +2,9 @@ using FitnessProfileService.Domain.Contracts;
 using FitnessProfileService.Features.Common;
 using FitnessProfileService.Features.CompleteFitnessOnboarding.Endpoints;
 using FitnessProfileService.Features.CompleteFitnessOnboarding.Validators;
+using FitnessProfileService.Features.DeleteBodyMeasurement.Delete;
+using FitnessProfileService.Features.RecordBodyMeasurements.Endpoints;
+using FitnessProfileService.Features.ReviewBodyMeasurements.Endpoints;
 using FitnessProfileService.Infrastructure.Persistence;
 using FitnessProfileService.Infrastructure.Repositories;
 using FitnessProfileService.Messaging;
@@ -118,6 +121,9 @@ app.MapGet("/weatherforecast", () =>
 })
 .WithName("GetWeatherForecast");
 CompleteFitnessOnboardingEndpoint.MapPostCancelEnrollmentEndpoint(app);
+RecordBodyMeasurementEndpoint.MapPostRecordBodyMeasurementEndpoint(app);
+GetBodyMeasurementsEndpoint.MapGetBodyMeasurementsEndpoint(app);
+DeleteBodyMeasurementEndpoint.MapDeleteBodyMeasurement(app);
 app.Run();
 
 internal record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
