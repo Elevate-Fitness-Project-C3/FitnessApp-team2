@@ -3,6 +3,8 @@ using FitnessProfileService.Features.Common;
 using FitnessProfileService.Features.CompleteFitnessOnboarding.Endpoints;
 using FitnessProfileService.Features.CompleteFitnessOnboarding.Validators;
 using FitnessProfileService.Features.DeleteBodyMeasurement.Delete;
+using FitnessProfileService.Features.FitnessAssessment.Common.Services;
+using FitnessProfileService.Features.FitnessAssessment.ViewBodyMetrics.Endpoints;
 using FitnessProfileService.Features.RecordBodyMeasurements.Endpoints;
 using FitnessProfileService.Features.ReviewBodyMeasurements.Endpoints;
 using FitnessProfileService.Infrastructure.Persistence;
@@ -59,6 +61,7 @@ builder.Services.AddValidatorsFromAssembly(
     typeof(CompleteFitnessOnboardingOrchestratorValidator).Assembly);
 builder.Services.AddScoped( typeof(IGenericRepository<>),typeof(GenericRepository<>));
 builder.Services.AddScoped<IUnitOfWork,UnitOfWork>( );
+builder.Services.AddScoped<IFitnessAssessmentCalculator,FitnessAssessmentCalculator>( );
 // MediatR
 builder.Services.AddMediatR(typeof(Program).Assembly);
 
@@ -124,6 +127,7 @@ CompleteFitnessOnboardingEndpoint.MapPostCancelEnrollmentEndpoint(app);
 RecordBodyMeasurementEndpoint.MapPostRecordBodyMeasurementEndpoint(app);
 GetBodyMeasurementsEndpoint.MapGetBodyMeasurementsEndpoint(app);
 DeleteBodyMeasurementEndpoint.MapDeleteBodyMeasurement(app);
+GetBodyMetricsEndpoint.MapGetBodyMetricsEndpoint(app);
 app.Run();
 
 internal record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
