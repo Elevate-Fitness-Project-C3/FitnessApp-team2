@@ -10,6 +10,10 @@ using TrainingService.Features.Exercises;
 using TrainingService.Features.ProgramWorkout.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Orchestrators;
+using TrainingService.Features.TrainingPrograms.Recommendations.Orchestrators;
+using TrainingService.Features.TrainingPrograms.Recommendations.Services;
+using TrainingService.Features.TrainingPrograms.Selection.Orchestrators;
+using TrainingService.Features.TrainingPrograms.Selection.Services;
 using TrainingService.Features.Workouts.Create;
 using TrainingService.Features.Workouts.Delete;
 using TrainingService.Features.Workouts.Update;
@@ -53,6 +57,19 @@ builder.Services.AddScoped<ArchiveProgramOrchestrator>();
 builder.Services.AddScoped<CreateWorkoutOrchestrator>();
 builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
 builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
+builder.Services.AddScoped<GetProgramRecommendationsOrchestrator>();
+builder.Services.AddScoped<IPremiumEntitlementService, CoreOnlyPremiumEntitlementService>();
+builder.Services.AddScoped<IActiveWorkoutSessionChecker, DbActiveWorkoutSessionChecker>();
+builder.Services.AddScoped<SelectProgramOrchestrator>();
+
+// Register HTTP context accessor & Sync HTTP client for FitnessProfileService (TR-U02)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<IFitnessProfileClient, FitnessProfileHttpClient>(client =>
+{
+    var baseUrl = builder.Configuration["Services:FitnessProfile:BaseUrl"] ?? "http://localhost:5007";
+    client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 
 // Configure JSON enum serialization
