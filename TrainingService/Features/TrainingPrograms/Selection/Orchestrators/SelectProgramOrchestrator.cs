@@ -52,7 +52,8 @@ public sealed class SelectProgramOrchestrator
             preferences);
 
         // 4. Evaluate hard eligibility gates without blocking preview
-        var blockingReason = await GetHardBlockingReasonAsync(userId, program, cancellationToken);
+        var alreadyActive = await _mediator.Send(new GetProgramAttemptForSelectionQuery(userId, programId), cancellationToken) is not null;
+        var blockingReason = alreadyActive ? null : await GetHardBlockingReasonAsync(userId, program, cancellationToken);
 
         return new ProgramSelectionPreviewDto
         {
@@ -65,7 +66,7 @@ public sealed class SelectProgramOrchestrator
             AccessTier = program.AccessTier.ToString(),
             Status = program.Status.ToString(),
             IsCompatible = compatibility.IsCompatible,
-            RequiresWarningConfirmation = !compatibility.IsCompatible,
+            RequiresWarningConfirmation = !alreadyActive && !compatibility.IsCompatible,
             CompatibilityWarnings = compatibility.Concerns.ToList(),
             IsEligible = blockingReason is null,
             BlockingReason = blockingReason
@@ -78,6 +79,11 @@ public sealed class SelectProgramOrchestrator
         bool confirmWarnings,
         CancellationToken cancellationToken = default)
     {
+        // Return the existing active attempt before re-evaluating eligibility for a new attempt.
+        var existing = await _mediator.Send(new GetProgramAttemptForSelectionQuery(userId, programId), cancellationToken);
+        if (existing is not null)
+            return ToResult(existing, [], "This training program is already your active program.");
+
         // 1. Re-check onboarding completeness at commit time
         var preferences = await _fitnessProfileClient.GetAuthorizedUserPreferencesAsync(cancellationToken);
         ProgramRecommendationEngine.ValidateOnboarding(preferences);
@@ -111,15 +117,7 @@ public sealed class SelectProgramOrchestrator
                 "Premium training programs may be viewed but cannot be activated without a valid active subscription entitlement.");
         }
 
-        // 4. Re-check active InProgress workout session restriction
-        if (await _activeSessionChecker.HasInProgressSessionAsync(userId, cancellationToken))
-        {
-            throw new ProgramNotEligibleException(
-                StatusCodes.Status409Conflict,
-                "Active Workout Session In Progress",
-                "Cannot select or switch programs while a workout session is InProgress. Finish or cancel the active session first.");
-        }
-
+        // The activation command checks workout state under the lifecycle lock.
         // 5. Re-evaluate compatibility warnings at commit time
         var compatibility = ProgramRecommendationEngine.EvaluateCompatibility(
             program.Goal,
@@ -133,24 +131,29 @@ public sealed class SelectProgramOrchestrator
         }
 
         // 6. Persist program selection atomically
-        var activated = await _mediator.Send(
+        var attemptId = await _mediator.Send(
             new ActivateUserProgramCommand(userId, programId, WarningsConfirmed: !compatibility.IsCompatible && confirmWarnings),
             cancellationToken);
 
-        return new ProgramSelectionResultDto
-        {
-            AttemptId = activated.AttemptId,
-            ProgramId = activated.ProgramId,
-            Title = program.Title,
-            Status = activated.Status,
-            WarningsConfirmed = activated.WarningsConfirmed,
-            AppliedWarnings = compatibility.Concerns.ToList(),
-            StartedAtUtc = activated.StartedAtUtc,
-            Message = activated.AlreadyActive
-                ? "This training program is already your active program."
-                : "Training program selected and activated successfully."
-        };
+        var activated = await _mediator.Send(
+            new GetProgramAttemptForSelectionQuery(userId, programId, attemptId), cancellationToken)
+            ?? throw new InvalidOperationException("The selected program attempt could not be loaded.");
+
+        return ToResult(activated, compatibility.Concerns.ToList(), "Training program selection processed successfully.");
     }
+
+    private static ProgramSelectionResultDto ToResult(
+        ProgramAttemptForSelectionDto attempt, List<string> warnings, string message) => new()
+    {
+        AttemptId = attempt.AttemptId,
+        ProgramId = attempt.ProgramId,
+        Title = attempt.Title,
+        Status = attempt.Status.ToString(),
+        WarningsConfirmed = attempt.WarningsConfirmed,
+        AppliedWarnings = warnings,
+        StartedAtUtc = attempt.StartedAtUtc,
+        Message = message
+    };
 
     private async Task<string?> GetHardBlockingReasonAsync(
         Guid userId,

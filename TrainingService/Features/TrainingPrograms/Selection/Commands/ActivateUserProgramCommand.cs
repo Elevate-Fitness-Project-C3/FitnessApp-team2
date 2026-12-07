@@ -1,91 +1,66 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using TrainingService.Features.TrainingPrograms.Selection.Exceptions;
+using TrainingService.Features.TrainingPrograms.Selection.Services;
 using TrainingService.Features.UserTrainingPrograms.Domain.Entities;
 using TrainingService.Features.UserTrainingPrograms.Domain.Enums;
+using TrainingService.Features.WorkoutSessions.Domain.Enums;
 using TrainingService.Repositories.Interfaces;
 
 namespace TrainingService.Features.TrainingPrograms.Selection.Commands;
 
-public sealed record ActivateUserProgramCommand(
-    Guid UserId,
-    int ProgramId,
-    bool WarningsConfirmed
-) : IRequest<ActivatedUserProgramDto>;
+public sealed record ActivateUserProgramCommand(Guid UserId, int ProgramId, bool WarningsConfirmed)
+    : IRequest<int>;
 
-public sealed record ActivatedUserProgramDto(
-    int AttemptId,
-    int ProgramId,
-    string Status,
-    bool WarningsConfirmed,
-    DateTime StartedAtUtc,
-    bool AlreadyActive
-);
-
-// Single generic repository handler: manages UserTrainingProgram activation atomically
-public sealed class ActivateUserProgramCommandHandler
-    : IRequestHandler<ActivateUserProgramCommand, ActivatedUserProgramDto>
+public sealed class ActivateUserProgramCommandHandler(
+    IGenericRepository<UserTrainingProgram> repository,
+    IUnitOfWork unitOfWork,
+    IProgramLifecycleLock lifecycleLock)
+    : IRequestHandler<ActivateUserProgramCommand, int>
 {
-    private readonly IGenericRepository<UserTrainingProgram> _userProgramRepository;
-    private readonly IUnitOfWork _unitOfWork;
-
-    public ActivateUserProgramCommandHandler(
-        IGenericRepository<UserTrainingProgram> userProgramRepository,
-        IUnitOfWork unitOfWork)
+    public Task<int> Handle(ActivateUserProgramCommand request, CancellationToken cancellationToken)
     {
-        _userProgramRepository = userProgramRepository;
-        _unitOfWork = unitOfWork;
-    }
-
-    public async Task<ActivatedUserProgramDto> Handle(
-        ActivateUserProgramCommand request,
-        CancellationToken cancellationToken)
-    {
-        return await _unitOfWork.ExecuteAsync(async () =>
+        return unitOfWork.ExecuteAsync(async () =>
         {
-            var currentActive = await _userProgramRepository.GetAll(tracking: true)
-                .FirstOrDefaultAsync(
-                    utp => utp.UserId == request.UserId && utp.Status == UserTrainingProgramStatus.Active,
-                    cancellationToken);
+            await lifecycleLock.AcquireAsync(request.UserId, cancellationToken);
 
-            if (currentActive is not null && currentActive.ProgramId == request.ProgramId)
+            var current = await repository.GetAll(tracking: true)
+                .SingleOrDefaultAsync(x => x.UserId == request.UserId &&
+                    x.Status == UserTrainingProgramStatus.Active, cancellationToken);
+
+            // Re-selecting the same active attempt is a read-equivalent no-op.
+            if (current is not null && current.ProgramId == request.ProgramId)
+                return current.Id;
+
+            if (await repository.GetAll().AnyAsync(x => x.UserId == request.UserId &&
+                    x.WorkoutSessions.Any(s => s.Status == WorkoutSessionStatus.InProgress),
+                    cancellationToken))
+                throw new ProgramNotEligibleException(StatusCodes.Status409Conflict,
+                    "Active Workout Session In Progress",
+                    "Finish or cancel the active workout session before switching programs.");
+
+            var now = DateTime.UtcNow;
+            if (current is not null)
             {
-                return new ActivatedUserProgramDto(
-                    currentActive.Id,
-                    currentActive.ProgramId,
-                    currentActive.Status.ToString(),
-                    currentActive.WarningsConfirmed,
-                    currentActive.StartedAtUtc,
-                    AlreadyActive: true);
+                current.Status = UserTrainingProgramStatus.Stopped;
+                current.StoppedAtUtc = now;
+
+                // Flush the stopped attempt before inserting an Active row.
+                // Both saves remain inside the same UnitOfWork transaction.
+                await unitOfWork.SaveChangesAsync(cancellationToken);
             }
 
-            if (currentActive is not null)
-            {
-                currentActive.Status = UserTrainingProgramStatus.Stopped;
-                currentActive.StoppedAtUtc = DateTime.UtcNow;
-                _userProgramRepository.Update(currentActive);
-                // Flush before inserting new Active row to satisfy filtered unique index (Status = 1)
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
-            }
-
-            var nextAttempt = new UserTrainingProgram
+            var next = new UserTrainingProgram
             {
                 UserId = request.UserId,
                 ProgramId = request.ProgramId,
                 Status = UserTrainingProgramStatus.Active,
                 WarningsConfirmed = request.WarningsConfirmed,
-                StartedAtUtc = DateTime.UtcNow
+                StartedAtUtc = now
             };
-
-            _userProgramRepository.Add(nextAttempt);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            return new ActivatedUserProgramDto(
-                nextAttempt.Id,
-                nextAttempt.ProgramId,
-                nextAttempt.Status.ToString(),
-                nextAttempt.WarningsConfirmed,
-                nextAttempt.StartedAtUtc,
-                AlreadyActive: false);
+            repository.Add(next);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            return next.Id;
         });
     }
 }
