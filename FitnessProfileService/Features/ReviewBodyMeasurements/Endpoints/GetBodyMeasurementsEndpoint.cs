@@ -12,15 +12,14 @@ namespace FitnessProfileService.Features.ReviewBodyMeasurements.Endpoints
         {
             app.MapGet("/api/fitness-profile/measurements",
                 async (
-                    //ClaimsPrincipal user,
+                    ClaimsPrincipal user,
                     IMediator mediator,
                     [FromQuery] int pageNumber = 1,
                     [FromQuery] int pageSize = 10 ,
                     CancellationToken cancellationToken = default
                  )=>
                 {
-                    //var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                    var userIdClaim = "8d5a6c52-7482-471a-8bb5-776ad9c6475f";
+                    var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
                     if (!Guid.TryParse(userIdClaim, out var userId))
                     {
@@ -40,7 +39,7 @@ namespace FitnessProfileService.Features.ReviewBodyMeasurements.Endpoints
                         statusCode: result.StatusCode
                     );
                 })
-                //.RequireAuthorization()
+                .RequireAuthorization()
                 .WithName("GetBodyMeasurements")
                 .WithTags("Body Measurements");
 

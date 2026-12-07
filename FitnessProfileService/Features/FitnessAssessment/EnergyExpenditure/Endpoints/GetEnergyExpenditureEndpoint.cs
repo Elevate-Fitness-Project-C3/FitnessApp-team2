@@ -11,12 +11,11 @@ namespace FitnessProfileService.Features.FitnessAssessment.EnergyExpenditure.End
         {
             app.MapGet("/api/fitness-profile/energy-expenditure",
                 async (
-                    //ClaimsPrincipal user,
+                    ClaimsPrincipal user,
                     IMediator mediator,
                     CancellationToken cancellationToken) =>
                 {
-                    //var userIdClaim = user.FindFirstValue(ClaimTypes.NameIdentifier);
-                   var userIdClaim = "8d5a6c52-7482-471a-8bb5-776ad9c6475f";
+                    var userIdClaim = user.FindFirstValue(ClaimTypes.NameIdentifier);
                     if (!Guid.TryParse(userIdClaim, out var userId))
                         return Results.Unauthorized();
 
@@ -28,7 +27,7 @@ namespace FitnessProfileService.Features.FitnessAssessment.EnergyExpenditure.End
                         response,
                         statusCode: response.StatusCode);
                 })
-                //.RequireAuthorization()
+                .RequireAuthorization()
                 .WithName("GetEnergyExpenditure")
                 .WithTags("Fitness Assessment");
         }
