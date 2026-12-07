@@ -137,7 +137,7 @@ namespace TrainingService.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("TrainingPrograms");
+                    b.ToTable("TrainingProgramsWorkout");
                 });
 
             modelBuilder.Entity("TrainingService.Workout.Entities.Workout", b =>

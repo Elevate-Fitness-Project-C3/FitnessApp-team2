@@ -16,14 +16,14 @@ builder.Services.AddRegistrationMessaging(builder.Configuration);
 var app = builder.Build();
 
 // Initialize Database and Roles
-await using (var scope = app.Services.CreateAsyncScope())
-{
-    await IdentitySeeder.InitializeAsync(
-        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
-        scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>(),
-        builder.Configuration.GetValue<bool>(
-            "Database:ApplyMigrationsOnStartup"));
-}
+//await using (var scope = app.Services.CreateAsyncScope())
+//{
+//    await IdentitySeeder.InitializeAsync(
+//        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+//        scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>(),
+//        builder.Configuration.GetValue<bool>(
+//            "Database:ApplyMigrationsOnStartup"));
+//}
 
 // Swagger
 if (app.Environment.IsDevelopment())
