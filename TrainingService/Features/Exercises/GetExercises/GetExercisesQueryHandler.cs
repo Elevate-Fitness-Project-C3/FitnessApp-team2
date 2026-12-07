@@ -2,16 +2,17 @@ namespace TrainingService.Features.Exercises.GetExercises;
 
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using TrainingService.Data;
+using TrainingService.Domain.Entities;
+using TrainingService.Repositories.Interfaces;
 
-public class GetExercisesQueryHandler(TrainingDbContext dbContext)
+public class GetExercisesQueryHandler(IGenericRepository<Exercise> repository)
     : IRequestHandler<GetExercisesQuery, IReadOnlyList<ExerciseResponse>>
 {
     public async Task<IReadOnlyList<ExerciseResponse>> Handle(
         GetExercisesQuery query,
         CancellationToken cancellationToken)
     {
-        var dbQuery = dbContext.Exercises.AsNoTracking();
+        var dbQuery = repository.GetAll().AsNoTracking();
 
         // 1. Filter by Active / Inactive status 
         if (query.IsActive.HasValue)
