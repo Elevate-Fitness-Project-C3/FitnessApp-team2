@@ -26,7 +26,7 @@ namespace FitnessProfileService.Features.RecordBodyMeasurements.Handlers
             CheckMeasurementEligibilityQuery request,
             CancellationToken cancellationToken)
         {
-            var cutoffDate = DateTime.UtcNow.AddHours(-24);
+            var cutoffDate = DateTimeOffset.UtcNow.AddHours(-24);
 
             var eligibility = await _fitnessProfilRepo.GetAll() 
                 .Where(x => x.UserId == request.UserId)
