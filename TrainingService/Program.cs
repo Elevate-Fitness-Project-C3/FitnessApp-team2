@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using TrainingService.Data;
 using TrainingService.Features.Exercises;
+using TrainingService.Features.GetProgramWorkouts.Get;
 using TrainingService.Features.ProgramWorkout.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Orchestrators;
@@ -57,6 +58,7 @@ builder.Services.AddScoped<ArchiveProgramOrchestrator>();
 builder.Services.AddScoped<CreateWorkoutOrchestrator>();
 builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
 builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
+builder.Services.AddScoped<GetActiveProgramWorkoutsOrchestrator>();
 builder.Services.AddScoped<GetProgramRecommendationsOrchestrator>();
 builder.Services.AddScoped<IPremiumEntitlementService, CoreOnlyPremiumEntitlementService>();
 builder.Services.AddScoped<IActiveWorkoutSessionChecker, DbActiveWorkoutSessionChecker>();
@@ -192,5 +194,6 @@ app.MapCreateWorkoutEndPoint();
 // Program Workout endpoints
 app.MapCreateProgramWorkoutEndPoint();
 app.MapTrainingProgramEndpoints();
+app.MapGetActiveProgramWorkoutsEndpoint();
 
 app.Run();

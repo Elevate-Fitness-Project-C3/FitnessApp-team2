@@ -43,6 +43,35 @@ namespace TrainingService.Migrations
                 oldType: "nvarchar(max)");
 
             migrationBuilder.CreateTable(
+                name: "Exercises",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                    Instructions = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false),
+                    TargetMuscleGroup = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TrackingType = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false, defaultValue: true),
+                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Exercises", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Exercises_IsActive",
+                table: "Exercises",
+                column: "IsActive");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Exercises_Name",
+                table: "Exercises",
+                column: "Name",
+                unique: true);
+
+            migrationBuilder.CreateTable(
                 name: "WorkoutExercises",
                 columns: table => new
                 {
@@ -96,6 +125,9 @@ namespace TrainingService.Migrations
         {
             migrationBuilder.DropTable(
                 name: "WorkoutExercises");
+
+            migrationBuilder.DropTable(
+                name: "Exercises");
 
             migrationBuilder.DropIndex(
                 name: "IX_ProgramWorkouts_ProgramId_WeekNumber_DayNumber",
