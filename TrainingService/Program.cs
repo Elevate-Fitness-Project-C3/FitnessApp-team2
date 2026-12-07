@@ -5,7 +5,6 @@ using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using TrainingService.Data;
 using TrainingService.Features.Exercises;
 using TrainingService.Features.ProgramWorkout.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
@@ -17,6 +16,11 @@ using TrainingService.Features.TrainingPrograms.Selection.Services;
 using TrainingService.Features.Workouts.Create;
 using TrainingService.Features.Workouts.Delete;
 using TrainingService.Features.Workouts.Update;
+using TrainingService.Features.WorkoutSessions;
+using TrainingService.Features.WorkoutSessions.Cancel;
+using TrainingService.Features.WorkoutSessions.Complete;
+using TrainingService.Features.WorkoutSessions.RecordExercise;
+using TrainingService.Features.WorkoutSessions.Start;
 using TrainingService.Infrastructure.Repositories.Classes;
 using TrainingService.Repositories.Interfaces;
 using TrainingService.TrainingProgram.EndPoints;
@@ -29,14 +33,10 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Register database contexts
+// Register database context
 builder.Services.AddDbContext<
     TrainingService.Infrastructure.Persistence.TrainingProgramDbContext>(
     options => options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
-
-builder.Services.AddDbContext<TrainingDbContext>(options =>
-    options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Register repositories
@@ -61,6 +61,12 @@ builder.Services.AddScoped<GetProgramRecommendationsOrchestrator>();
 builder.Services.AddScoped<IPremiumEntitlementService, CoreOnlyPremiumEntitlementService>();
 builder.Services.AddScoped<IActiveWorkoutSessionChecker, DbActiveWorkoutSessionChecker>();
 builder.Services.AddScoped<SelectProgramOrchestrator>();
+
+// Register workout session orchestrators
+builder.Services.AddScoped<StartWorkoutSessionOrchestrator>();
+builder.Services.AddScoped<RecordSessionExerciseOrchestrator>();
+builder.Services.AddScoped<CompleteWorkoutSessionOrchestrator>();
+builder.Services.AddScoped<CancelWorkoutSessionOrchestrator>();
 
 // Register HTTP context accessor & Sync HTTP client for FitnessProfileService (TR-U02)
 builder.Services.AddHttpContextAccessor();
@@ -192,5 +198,8 @@ app.MapCreateWorkoutEndPoint();
 // Program Workout endpoints
 app.MapCreateProgramWorkoutEndPoint();
 app.MapTrainingProgramEndpoints();
+
+// Workout session endpoints
+app.MapWorkoutSessionEndpoints();
 
 app.Run();

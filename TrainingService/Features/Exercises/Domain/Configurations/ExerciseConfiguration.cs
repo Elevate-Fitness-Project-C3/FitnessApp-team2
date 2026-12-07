@@ -1,4 +1,4 @@
-namespace TrainingService.Data.Configurations;
+namespace TrainingService.Features.Exercises.Domain.Configurations;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

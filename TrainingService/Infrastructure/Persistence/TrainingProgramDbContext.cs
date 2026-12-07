@@ -23,6 +23,7 @@ namespace TrainingService.Infrastructure.Persistence
         public DbSet<ProgramWorkout> ProgramWorkouts { get; set; }
         public DbSet<UserTrainingProgram> UserTrainingPrograms { get; set; }
         public DbSet<WorkoutSession> WorkoutSessions { get; set; }
+        public DbSet<SessionExercise> SessionExercises { get; set; }
         public DbSet<Exercise> Exercises { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
