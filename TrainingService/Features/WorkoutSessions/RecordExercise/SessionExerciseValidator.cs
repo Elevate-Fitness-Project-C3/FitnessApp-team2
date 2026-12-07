@@ -16,7 +16,15 @@ public static class SessionExerciseValidator
     {
         var errors = new Dictionary<string, string[]>();
 
-        if (status != SessionExerciseStatus.Performed)
+        if (!Enum.IsDefined(status))
+        {
+            throw new RequestValidationException(new Dictionary<string, string[]>
+            {
+                ["Status"] = ["Invalid exercise performance status."]
+            });
+        }
+
+        if (status == SessionExerciseStatus.Skipped)
         {
             // AC 03: a skipped exercise does not require any performance metric
             if (completedSets is not null && completedSets.Value < 0)

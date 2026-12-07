@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using TrainingService.Features.Exercises;
+using TrainingService.Features.GetProgramWorkouts.Get;
 using TrainingService.Features.ProgramWorkout.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Orchestrators;
@@ -33,11 +34,14 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Register database context
+// Register database contexts
 builder.Services.AddDbContext<
     TrainingService.Infrastructure.Persistence.TrainingProgramDbContext>(
     options => options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// TrainingDbContext is retained only for historical migration metadata.
+// TrainingProgramDbContext owns runtime persistence and startup migrations.
 
 // Register repositories
 builder.Services.AddScoped(
@@ -57,12 +61,12 @@ builder.Services.AddScoped<ArchiveProgramOrchestrator>();
 builder.Services.AddScoped<CreateWorkoutOrchestrator>();
 builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
 builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
+builder.Services.AddScoped<GetActiveProgramWorkoutsOrchestrator>();
 builder.Services.AddScoped<GetProgramRecommendationsOrchestrator>();
 builder.Services.AddScoped<IPremiumEntitlementService, CoreOnlyPremiumEntitlementService>();
 builder.Services.AddScoped<IActiveWorkoutSessionChecker, DbActiveWorkoutSessionChecker>();
+builder.Services.AddScoped<IProgramLifecycleLock, SqlProgramLifecycleLock>();
 builder.Services.AddScoped<SelectProgramOrchestrator>();
-
-// Register workout session orchestrators
 builder.Services.AddScoped<StartWorkoutSessionOrchestrator>();
 builder.Services.AddScoped<RecordSessionExerciseOrchestrator>();
 builder.Services.AddScoped<CompleteWorkoutSessionOrchestrator>();
@@ -198,8 +202,7 @@ app.MapCreateWorkoutEndPoint();
 // Program Workout endpoints
 app.MapCreateProgramWorkoutEndPoint();
 app.MapTrainingProgramEndpoints();
-
-// Workout session endpoints
+app.MapGetActiveProgramWorkoutsEndpoint();
 app.MapWorkoutSessionEndpoints();
 
 app.Run();

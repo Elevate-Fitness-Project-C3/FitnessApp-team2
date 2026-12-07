@@ -23,19 +23,29 @@ namespace FitnessProfileService.Features.DeleteBodyMeasurement.Handlers
         DeleteBodyMeasurementCommand request,
         CancellationToken cancellationToken)
     {
-        var measurement = await _bodyMeasurementRepository.GetAll().FirstOrDefaultAsync(bodyMeasurement=>bodyMeasurement.MeasurementId== request.MeasurementId);
+        var measurement = await _bodyMeasurementRepository.GetAll()
+                .FirstOrDefaultAsync(bodyMeasurement=>bodyMeasurement.MeasurementId== request.MeasurementId&&
+                                     bodyMeasurement.UserId== request.UserId);
 
-        if (measurement is null || measurement.UserId != request.UserId)
+        if (measurement is null  )
         {
                 return RequestResponse<bool>.Fail("Body measurement not found.", 404);   
         }
 
         _bodyMeasurementRepository.Delete(measurement);
 
-        var IsDeleted=(await _bodyMeasurementRepository.SaveChangesAsync(cancellationToken))>0;
+        var isDeleted=(await _bodyMeasurementRepository.SaveChangesAsync(cancellationToken))>0;
 
-            return RequestResponse<bool>.Ok(IsDeleted);
-        
-    }
+            if (!isDeleted)
+            {
+                return RequestResponse<bool>.Fail(
+                    "Failed to delete body measurement.", 500);
+            }
+
+            return RequestResponse<bool>.Ok(
+                data: true,
+                message: "Body measurement deleted successfully.");
+
+        }
 }
 }

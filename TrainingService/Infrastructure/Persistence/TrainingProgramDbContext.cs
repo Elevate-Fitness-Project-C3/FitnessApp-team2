@@ -33,8 +33,9 @@ namespace TrainingService.Infrastructure.Persistence
             // Apply configurations in this assembly
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(TrainingProgramDbContext).Assembly);
 
-            // Ensure Exercises table is excluded from TrainingProgramDbContext migrations
-            // because it is maintained independently in the shared database
+            // The canonical TrainingProgramDbContext migration 20261124185041_AddWorkoutExercise
+            // already creates Exercises. Preserve the current excluded mapping and snapshot;
+            // do not apply the overlapping legacy TrainingDbContext migration chain.
             modelBuilder.Entity<Exercise>(b =>
             {
                 b.ToTable("Exercises", t => t.ExcludeFromMigrations());

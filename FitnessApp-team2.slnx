@@ -1,6 +1,6 @@
 <Solution>
   <Project Path="docker-compose.dcproj">
-    <Build />
+    <Build Solution="Release|*" />
   </Project>
   <Project Path="FitnessProfileService/FitnessProfileService.csproj" />
   <Project Path="Gym.Contracts/Gym.Contracts.csproj" />
