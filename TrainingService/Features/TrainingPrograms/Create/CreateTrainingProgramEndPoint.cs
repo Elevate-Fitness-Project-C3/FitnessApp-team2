@@ -7,6 +7,7 @@ using TrainingService.Features.TrainingPrograms.Recommendations.DTOs;
 using TrainingService.Features.TrainingPrograms.Recommendations.Exceptions;
 using TrainingService.Features.TrainingPrograms.Recommendations.Orchestrators;
 using TrainingService.Features.TrainingPrograms.Selection.DTOs;
+using TrainingService.Features.TrainingPrograms.Selection.Commands;
 using TrainingService.Features.TrainingPrograms.Selection.Exceptions;
 using TrainingService.Features.TrainingPrograms.Selection.Orchestrators;
 using TrainingService.TrainingProgram.Commands;
@@ -260,6 +261,40 @@ namespace TrainingService.TrainingProgram.EndPoints
             .Produces<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)
             .Produces<ProblemDetails>(StatusCodes.Status503ServiceUnavailable);
 
+            // POST /active/stop - stop the caller's current attempt without deleting history (TR-U04).
+            group.MapPost("active/stop", async (
+                HttpContext httpContext,
+                IMediator mediator,
+                CancellationToken cancellationToken) =>
+            {
+                if (!TryGetUserId(httpContext, out var userId))
+                    return Results.Unauthorized();
+
+                try
+                {
+                    var stopped = await mediator.Send(new StopActiveUserProgramCommand(userId), cancellationToken);
+                    return stopped
+                        ? Results.NoContent()
+                        : Results.NotFound(new ProblemDetails
+                        {
+                            Title = "No Active Program",
+                            Status = StatusCodes.Status404NotFound,
+                            Detail = "You do not have an active training program."
+                        });
+                }
+                catch (ProgramNotEligibleException exception)
+                {
+                    return Results.Problem(statusCode: exception.StatusCode,
+                        title: exception.Title, detail: exception.Message);
+                }
+            })
+            .WithName($"StopActiveTrainingProgram_{group.GetHashCode()}")
+            .RequireAuthorization()
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+            .Produces<ProblemDetails>(StatusCodes.Status409Conflict);
+
             // GET /{id} - View Published Training Program Details and Ordered Schedule (Public / AllowAnonymous, TR-U01 / AC 02 & AC 03)
             group.MapGet("{id:int}", async (int id, HttpContext httpContext, IMediator mediator) =>
             {
@@ -287,7 +322,7 @@ namespace TrainingService.TrainingProgram.EndPoints
         {
             var raw = httpContext.User.FindFirstValue("sub")
                       ?? httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-            return Guid.TryParse(raw, out userId);
+            return Guid.TryParse(raw, out userId) && userId != Guid.Empty;
         }
 
         private static bool HasPremiumAccess(HttpContext httpContext)

@@ -62,6 +62,7 @@ builder.Services.AddScoped<GetActiveProgramWorkoutsOrchestrator>();
 builder.Services.AddScoped<GetProgramRecommendationsOrchestrator>();
 builder.Services.AddScoped<IPremiumEntitlementService, CoreOnlyPremiumEntitlementService>();
 builder.Services.AddScoped<IActiveWorkoutSessionChecker, DbActiveWorkoutSessionChecker>();
+builder.Services.AddScoped<IProgramLifecycleLock, SqlProgramLifecycleLock>();
 builder.Services.AddScoped<SelectProgramOrchestrator>();
 
 // Register HTTP context accessor & Sync HTTP client for FitnessProfileService (TR-U02)
