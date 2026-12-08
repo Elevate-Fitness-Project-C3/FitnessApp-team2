@@ -1,4 +1,6 @@
 using MediatR;
+using TrainingService.Features.TrainingPrograms.Selection.Services;
+using TrainingService.Repositories.Interfaces;
 using TrainingService.Features.WorkoutSessions.Commands;
 using TrainingService.Features.WorkoutSessions.Queries;
 
@@ -11,16 +13,33 @@ public record StartWorkoutSessionOutcome(
 public sealed class StartWorkoutSessionOrchestrator
 {
     private readonly IMediator _mediator;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IProgramLifecycleLock _lifecycleLock;
 
-    public StartWorkoutSessionOrchestrator(IMediator mediator)
+    public StartWorkoutSessionOrchestrator(
+        IMediator mediator, IUnitOfWork unitOfWork, IProgramLifecycleLock lifecycleLock)
     {
         _mediator = mediator;
+        _unitOfWork = unitOfWork;
+        _lifecycleLock = lifecycleLock;
     }
 
-    public async Task<StartWorkoutSessionOutcome> Execute(
+    public Task<StartWorkoutSessionOutcome> Execute(
         Guid userId,
         int programWorkoutId,
         CancellationToken cancellationToken)
+    {
+        // Share the transaction-owned per-user lock with activation and stop.
+        // Re-read the active attempt, slot and open session only after acquisition.
+        return _unitOfWork.ExecuteAsync(async () =>
+        {
+            await _lifecycleLock.AcquireAsync(userId, cancellationToken);
+            return await ExecuteUnderLockAsync(userId, programWorkoutId, cancellationToken);
+        });
+    }
+
+    private async Task<StartWorkoutSessionOutcome> ExecuteUnderLockAsync(
+        Guid userId, int programWorkoutId, CancellationToken cancellationToken)
     {
         // 1. The user must have an active program attempt
         var activeProgram = await _mediator.Send(
@@ -58,7 +77,8 @@ public sealed class StartWorkoutSessionOrchestrator
 
         if (openSession is not null)
         {
-            if (openSession.ProgramWorkoutId == programWorkoutId)
+            if (openSession.UserProgramId == activeProgram.Id &&
+                openSession.ProgramWorkoutId == programWorkoutId)
             {
                 var existingDetails = await _mediator.Send(
                     new GetWorkoutSessionDetailsQuery(userId, openSession.Id),
