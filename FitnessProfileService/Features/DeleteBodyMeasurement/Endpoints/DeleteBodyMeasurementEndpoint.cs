@@ -13,12 +13,11 @@ namespace FitnessProfileService.Features.DeleteBodyMeasurement.Delete
                 "/api/fitness-profile/body-measurements/{measurementId:guid}",
                 async (
                     Guid measurementId,
-                    //ClaimsPrincipal user,
+                    ClaimsPrincipal user,
                     IMediator mediator) =>
                 {
-                    //var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-                    var userId = "d9c76808-105f-4e42-8dac-77f480f421b1";
-                    if (!Guid.TryParse(userId, out var parsedUserId))
+                    var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+                    if (!Guid.TryParse(userId, out var parsedUserId) || parsedUserId == Guid.Empty)
                         return Results.Unauthorized();
 
                     var command = new DeleteBodyMeasurementCommand(
@@ -29,7 +28,7 @@ namespace FitnessProfileService.Features.DeleteBodyMeasurement.Delete
 
                     return Results.Json(result, statusCode: result.StatusCode);
                 })
-                //.RequireAuthorization()
+                .RequireAuthorization()
                 .WithTags("Body Measurements")
                 .WithName("DeleteBodyMeasurement");
 

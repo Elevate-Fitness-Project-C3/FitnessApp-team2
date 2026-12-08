@@ -11,14 +11,13 @@ namespace FitnessProfileService.Features.RecordBodyMeasurements.Endpoints
         {
             app.MapPost("/api/fitness-profile/measurements", async (
                 RecordBodyMeasurementViewModel request,
-                //ClaimsPrincipal user,
+                ClaimsPrincipal user,
                 IMediator mediator,
                 CancellationToken cancellationToken) =>
             {
-                //var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                var userIdClaim = "8d5a6c52-7482-471a-8bb5-776ad9c6475f";
+                var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-                if (!Guid.TryParse(userIdClaim, out var userId))
+                if (!Guid.TryParse(userIdClaim, out var userId) || userId == Guid.Empty)
                 {
                     return Results.Unauthorized();
                 }
@@ -36,7 +35,7 @@ namespace FitnessProfileService.Features.RecordBodyMeasurements.Endpoints
                     statusCode: response.StatusCode
                 );
             })
-            //.RequireAuthorization()
+            .RequireAuthorization()
             .WithName("RecordBodyMeasurement")
             .WithTags("Body Measurements");
         }

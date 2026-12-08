@@ -26,4 +26,6 @@ public class WorkoutSession
     public UserTrainingProgramEntity UserProgram { get; set; } = null!;
 
     public ProgramWorkoutEntity ProgramWorkout { get; set; } = null!;
+
+    public ICollection<SessionExercise> SessionExercises { get; set; } = new List<SessionExercise>();
 }

@@ -29,6 +29,7 @@ namespace FitnessProfileService.Features.RecordBodyMeasurements.Handlers
             var cutoffDate = DateTimeOffset.UtcNow.AddHours(-24);
 
             var eligibility = await _fitnessProfilRepo.GetAll() 
+                .AsNoTracking()
                 .Where(x => x.UserId == request.UserId)
                 .Select(x => new
                 {

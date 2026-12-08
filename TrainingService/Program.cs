@@ -5,7 +5,6 @@ using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using TrainingService.Data;
 using TrainingService.Features.Exercises;
 using TrainingService.Features.GetProgramWorkouts.Get;
 using TrainingService.Features.UserTrainingPrograms.Manage;
@@ -19,6 +18,11 @@ using TrainingService.Features.TrainingPrograms.Selection.Services;
 using TrainingService.Features.Workouts.Create;
 using TrainingService.Features.Workouts.Delete;
 using TrainingService.Features.Workouts.Update;
+using TrainingService.Features.WorkoutSessions;
+using TrainingService.Features.WorkoutSessions.Cancel;
+using TrainingService.Features.WorkoutSessions.Complete;
+using TrainingService.Features.WorkoutSessions.RecordExercise;
+using TrainingService.Features.WorkoutSessions.Start;
 using TrainingService.Infrastructure.Repositories.Classes;
 using TrainingService.Repositories.Interfaces;
 using TrainingService.TrainingProgram.EndPoints;
@@ -37,9 +41,8 @@ builder.Services.AddDbContext<
     options => options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddDbContext<TrainingDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+// TrainingDbContext is retained only for historical migration metadata.
+// TrainingProgramDbContext owns runtime persistence and startup migrations.
 
 // Register repositories
 builder.Services.AddScoped(
@@ -60,14 +63,18 @@ builder.Services.AddScoped<CreateWorkoutOrchestrator>();
 builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
 builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
 builder.Services.AddScoped<GetActiveProgramWorkoutsOrchestrator>();
-<<<<<<< HEAD
+
 builder.Services.AddScoped<ManageUserTrainingProgramOrchestrator>();
-=======
+
 builder.Services.AddScoped<GetProgramRecommendationsOrchestrator>();
 builder.Services.AddScoped<IPremiumEntitlementService, CoreOnlyPremiumEntitlementService>();
 builder.Services.AddScoped<IActiveWorkoutSessionChecker, DbActiveWorkoutSessionChecker>();
 builder.Services.AddScoped<IProgramLifecycleLock, SqlProgramLifecycleLock>();
 builder.Services.AddScoped<SelectProgramOrchestrator>();
+builder.Services.AddScoped<StartWorkoutSessionOrchestrator>();
+builder.Services.AddScoped<RecordSessionExerciseOrchestrator>();
+builder.Services.AddScoped<CompleteWorkoutSessionOrchestrator>();
+builder.Services.AddScoped<CancelWorkoutSessionOrchestrator>();
 
 // Register HTTP context accessor & Sync HTTP client for FitnessProfileService (TR-U02)
 builder.Services.AddHttpContextAccessor();
@@ -77,7 +84,7 @@ builder.Services.AddHttpClient<IFitnessProfileClient, FitnessProfileHttpClient>(
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(5);
 });
->>>>>>> 2bb6870982b2fec9b6a833ae7be336f253b680a3
+
 
 
 // Configure JSON enum serialization
@@ -202,5 +209,6 @@ app.MapCreateProgramWorkoutEndPoint();
 app.MapTrainingProgramEndpoints();
 app.MapGetActiveProgramWorkoutsEndpoint();
 app.MapManageUserTrainingProgramEndpoints();
+app.MapWorkoutSessionEndpoints();
 
 app.Run();
