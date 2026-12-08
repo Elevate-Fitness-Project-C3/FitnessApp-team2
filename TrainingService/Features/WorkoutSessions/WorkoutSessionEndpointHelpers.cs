@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
 using TrainingService.Validation;
+using TrainingService.Features.TrainingPrograms.Selection.Exceptions;
 
 namespace TrainingService.Features.WorkoutSessions;
 
@@ -13,13 +14,18 @@ internal static class WorkoutSessionEndpointHelpers
         var raw = httpContext.User.FindFirstValue("sub")
                   ?? httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        return Guid.TryParse(raw, out userId);
+        return Guid.TryParse(raw, out userId) && userId != Guid.Empty;
     }
 
     public static IResult ToProblem(Exception exception, string instance)
     {
         return exception switch
         {
+            ProgramNotEligibleException e => Results.Problem(
+                statusCode: e.StatusCode,
+                title: e.Title,
+                detail: e.Message,
+                instance: instance),
             KeyNotFoundException e => Results.Problem(
                 statusCode: StatusCodes.Status404NotFound,
                 title: "Not Found",
