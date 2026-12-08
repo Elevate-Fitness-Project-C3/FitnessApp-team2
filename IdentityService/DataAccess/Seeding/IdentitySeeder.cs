@@ -7,21 +7,21 @@ namespace IdentityService.DataAccess.Seeding;
 
 public static class IdentitySeeder
 {
-    //public static async Task InitializeAsync(ApplicationDbContext db, RoleManager<IdentityRole> roleManager,
-    //    bool applyMigrations, CancellationToken cancellationToken = default)
-    //{
-    //    if (applyMigrations)
-    //    {
-    //        await db.Database.MigrateAsync(cancellationToken);
-    //    }
-    //    else if ((await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
-    //    {
-    //        throw new InvalidOperationException(
-    //            "Apply the IdentityService migrations before startup or enable Database:ApplyMigrationsOnStartup.");
-    //    }
+    public static async Task InitializeAsync(ApplicationDbContext db, RoleManager<IdentityRole> roleManager,
+        bool applyMigrations, CancellationToken cancellationToken = default)
+    {
+        if (applyMigrations)
+        {
+            await db.Database.MigrateAsync(cancellationToken);
+        }
+        else if ((await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
+        {
+            throw new InvalidOperationException(
+                "Apply the IdentityService migrations before startup or enable Database:ApplyMigrationsOnStartup.");
+        }
 
-    //    await SeedRolesAsync(roleManager);
-    //}
+        await SeedRolesAsync(roleManager);
+    }
 
     public static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
     {
