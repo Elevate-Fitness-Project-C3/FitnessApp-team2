@@ -97,7 +97,7 @@ namespace TrainingService.Migrations
                     b.HasIndex("ProgramId", "WeekNumber", "DayNumber")
                         .IsUnique();
 
-                    b.ToTable("ProgramWorkouts");
+                    b.ToTable("ProgramWorkouts", (string)null);
                 });
 
             modelBuilder.Entity("TrainingService.Features.TrainingPrograms.Domain.Entities.TrainingProgram", b =>
@@ -185,6 +185,49 @@ namespace TrainingService.Migrations
                     b.HasIndex("UserId", "ProgramId");
 
                     b.ToTable("UserTrainingPrograms", (string)null);
+                });
+
+            modelBuilder.Entity("TrainingService.Features.WorkoutSessions.Domain.Entities.SessionExercise", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CompletedSets")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TotalReps")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<int>("WorkoutExerciseId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkoutExerciseId");
+
+                    b.HasIndex("SessionId", "WorkoutExerciseId")
+                        .IsUnique();
+
+                    b.ToTable("SessionExercises", (string)null);
                 });
 
             modelBuilder.Entity("TrainingService.Features.WorkoutSessions.Domain.Entities.WorkoutSession", b =>
@@ -332,6 +375,25 @@ namespace TrainingService.Migrations
                     b.Navigation("Program");
                 });
 
+            modelBuilder.Entity("TrainingService.Features.WorkoutSessions.Domain.Entities.SessionExercise", b =>
+                {
+                    b.HasOne("TrainingService.Features.WorkoutSessions.Domain.Entities.WorkoutSession", "WorkoutSession")
+                        .WithMany("SessionExercises")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TrainingService.Workout.Entities.WorkoutExercise", "WorkoutExercise")
+                        .WithMany()
+                        .HasForeignKey("WorkoutExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("WorkoutExercise");
+
+                    b.Navigation("WorkoutSession");
+                });
+
             modelBuilder.Entity("TrainingService.Features.WorkoutSessions.Domain.Entities.WorkoutSession", b =>
                 {
                     b.HasOne("TrainingService.Features.ProgramWorkout.Domain.Entities.ProgramWorkout", "ProgramWorkout")
@@ -378,6 +440,11 @@ namespace TrainingService.Migrations
             modelBuilder.Entity("TrainingService.Features.UserTrainingPrograms.Domain.Entities.UserTrainingProgram", b =>
                 {
                     b.Navigation("WorkoutSessions");
+                });
+
+            modelBuilder.Entity("TrainingService.Features.WorkoutSessions.Domain.Entities.WorkoutSession", b =>
+                {
+                    b.Navigation("SessionExercises");
                 });
 
             modelBuilder.Entity("TrainingService.Workout.Entities.Workout", b =>

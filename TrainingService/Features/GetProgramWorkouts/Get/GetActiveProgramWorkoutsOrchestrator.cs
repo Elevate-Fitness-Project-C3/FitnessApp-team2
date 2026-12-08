@@ -25,18 +25,11 @@ public sealed class GetActiveProgramWorkoutsOrchestrator
             return null;
         }
 
+        // Both handlers use the same scoped DbContext; execute sequentially.
         var schedule = await _sender.Send(
-    new GetProgramWorkoutsQuery(activeProgram.ProgramId),
-    cancellationToken);
-
-        var completedSlotIds = (
-            await _sender.Send(
-                new GetCompletedProgramWorkoutIdsQuery(
-                    activeProgram.UserProgramId),
-                cancellationToken))
-            .ToHashSet();
-
-     
+            new GetProgramWorkoutsQuery(activeProgram.ProgramId), cancellationToken);
+        var completedSlotIds = (await _sender.Send(
+            new GetCompletedProgramWorkoutIdsQuery(activeProgram.UserProgramId), cancellationToken)).ToHashSet();
         var slots = schedule
             .Select(slot => ToSlotDto(slot, completedSlotIds.Contains(slot.ProgramWorkoutId)))
             .ToList();
