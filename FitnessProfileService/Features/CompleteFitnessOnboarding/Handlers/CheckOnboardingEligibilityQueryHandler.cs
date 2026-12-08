@@ -21,6 +21,7 @@ namespace FitnessProfileService.Features.CompleteFitnessOnboarding.Handlers
         public async Task<RequestResponse<OnboardingEligibilityDto>> Handle(CheckOnboardingEligibilityQuery request, CancellationToken cancellationToken)
         {
             var onboardingEligibilityDto = await _fitnessProfileRepo.GetAll()
+                                        .AsNoTracking()
                                         .Where(p => p.UserId == request.UserId)
                                         .Select(x => new OnboardingEligibilityDto(
                                                                 true,

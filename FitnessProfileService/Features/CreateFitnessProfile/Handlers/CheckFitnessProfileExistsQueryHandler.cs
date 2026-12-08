@@ -19,7 +19,7 @@ namespace FitnessProfileService.Features.CreateFitnessProfile.Handlers
 
         public async Task<RequestResponse<bool>> Handle(CheckFitnessProfileExistsQuery request, CancellationToken cancellationToken)
         {
-         var isExist= await  _fitnessProfileRepo.GetAll().AnyAsync(fp => fp.UserId == request.UserId,cancellationToken);
+         var isExist= await  _fitnessProfileRepo.GetAll().AsNoTracking().AnyAsync(fp => fp.UserId == request.UserId,cancellationToken);
             return  RequestResponse<bool>.Ok(isExist);
         }
     }

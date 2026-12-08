@@ -29,6 +29,7 @@ namespace FitnessProfileService.Features.ReviewBodyMeasurements.Handlers
             // ordered from newest to oldest.
 
             var result = await _repository.GetAll()
+                .AsNoTracking()
         .Where(x => x.UserId == request.UserId)
         .OrderByDescending(x => x.RecordedAt)
         .ThenByDescending(x => x.MeasurementId)
@@ -49,4 +50,4 @@ namespace FitnessProfileService.Features.ReviewBodyMeasurements.Handlers
                 );
         }
     }
-    }
+}

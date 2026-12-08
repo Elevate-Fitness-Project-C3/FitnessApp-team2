@@ -31,7 +31,7 @@ namespace FitnessProfileService.Features.FitnessAssessment.EnergyExpenditure.Han
         {
             var profileData = await _fitnessProfileRepository
                 .GetAll()
-                        .AsNoTracking()
+                .AsNoTracking()
             .Where(p => p.UserId == request.UserId)
             .Select(p => new
             {
