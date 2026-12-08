@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using TrainingService.Data;
 using TrainingService.Features.Exercises;
 using TrainingService.Features.GetProgramWorkouts.Get;
+using TrainingService.Features.UserTrainingPrograms.Manage;
 using TrainingService.Features.ProgramWorkout.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Create;
 using TrainingService.Features.PublishAndArchiveTrainingPrograms.Orchestrators;
@@ -55,6 +56,7 @@ builder.Services.AddScoped<CreateWorkoutOrchestrator>();
 builder.Services.AddScoped<UpdateWorkoutOrchestrator>();
 builder.Services.AddScoped<DeleteWorkoutOrchestrator>();
 builder.Services.AddScoped<GetActiveProgramWorkoutsOrchestrator>();
+builder.Services.AddScoped<ManageUserTrainingProgramOrchestrator>();
 
 
 // Configure JSON enum serialization
@@ -178,5 +180,6 @@ app.MapCreateWorkoutEndPoint();
 app.MapCreateProgramWorkoutEndPoint();
 app.MapTrainingProgramEndpoints();
 app.MapGetActiveProgramWorkoutsEndpoint();
+app.MapManageUserTrainingProgramEndpoints();
 
 app.Run();
