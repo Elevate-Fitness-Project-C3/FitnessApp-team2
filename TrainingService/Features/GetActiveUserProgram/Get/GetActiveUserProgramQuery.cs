@@ -1,6 +1,7 @@
 ﻿namespace TrainingService.Features.GetActiveUserProgram.Get
 {
     using MediatR;
+    using Microsoft.EntityFrameworkCore;
     using TrainingService.Features.UserTrainingPrograms.Domain.Entities;
 using TrainingService.Features.UserTrainingPrograms.Domain.Enums;
     using TrainingService.Repositories.Interfaces;
@@ -17,20 +18,18 @@ using TrainingService.Features.UserTrainingPrograms.Domain.Enums;
         }
         public async Task<GetActiveUserProgramDTO?> Handle(GetActiveUserProgramQuery request, CancellationToken cancellationToken)
         {
-            var activeUserProgram = await _repository.FirstOrDefualtAsyc(
-                userProgram => userProgram.UserId == request.UserId
-                    && userProgram.Status == UserTrainingProgramStatus.Active,
-                ct: cancellationToken);
-            if (activeUserProgram == null)
-            {
-                return null;
-            }
-            return new GetActiveUserProgramDTO
-            {
-                UserProgramId = activeUserProgram.Id,
-                ProgramId = activeUserProgram.ProgramId,
-                UserId = activeUserProgram.UserId
-            };
+            return await _repository.GetAll()
+                .Where(x =>
+                  x.UserId == request.UserId &&
+                    x.Status == UserTrainingProgramStatus.Active)
+                  .Select(x => new GetActiveUserProgramDTO
+        {
+             UserProgramId = x.Id,
+             ProgramId = x.ProgramId,
+             UserId = x.UserId
+         })
+    .FirstOrDefaultAsync(cancellationToken);
+            
         }
     }
 }

@@ -25,17 +25,18 @@ public sealed class GetActiveProgramWorkoutsOrchestrator
             return null;
         }
 
-        var scheduleTask = _sender.Send(
-            new GetProgramWorkoutsQuery(activeProgram.ProgramId),
-            cancellationToken);
-        var completedTask = _sender.Send(
-            new GetCompletedProgramWorkoutIdsQuery(activeProgram.UserProgramId),
-            cancellationToken);
+        var schedule = await _sender.Send(
+    new GetProgramWorkoutsQuery(activeProgram.ProgramId),
+    cancellationToken);
 
-        await Task.WhenAll(scheduleTask, completedTask);
+        var completedSlotIds = (
+            await _sender.Send(
+                new GetCompletedProgramWorkoutIdsQuery(
+                    activeProgram.UserProgramId),
+                cancellationToken))
+            .ToHashSet();
 
-        var schedule = await scheduleTask;
-        var completedSlotIds = (await completedTask).ToHashSet();
+     
         var slots = schedule
             .Select(slot => ToSlotDto(slot, completedSlotIds.Contains(slot.ProgramWorkoutId)))
             .ToList();
