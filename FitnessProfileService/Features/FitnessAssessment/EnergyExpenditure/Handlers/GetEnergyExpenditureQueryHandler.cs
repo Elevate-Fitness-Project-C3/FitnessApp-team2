@@ -129,6 +129,7 @@ namespace FitnessProfileService.Features.FitnessAssessment.EnergyExpenditure.Han
             return RequestResponse<EnergyExpenditureDto>.Ok(
                 new EnergyExpenditureDto
                 {
+                    CalculatedAt = DateTimeOffset.UtcNow,
                     BMR = bmr.Value,
                     TDEE = tdee.Value,
                     Status = EnergyExpenditureStatus.Available

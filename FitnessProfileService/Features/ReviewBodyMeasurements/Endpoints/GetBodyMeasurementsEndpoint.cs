@@ -21,7 +21,7 @@ namespace FitnessProfileService.Features.ReviewBodyMeasurements.Endpoints
                 {
                     var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-                    if (!Guid.TryParse(userIdClaim, out var userId))
+                    if (!Guid.TryParse(userIdClaim, out var userId) || userId == Guid.Empty)
                     {
                         return Results.Unauthorized();
                     }

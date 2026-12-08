@@ -15,7 +15,7 @@ namespace FitnessProfileService.Features.FitnessAssessment.ViewBodyMetrics.Endpo
                     CancellationToken cancellationToken=default) =>
                 {
                     var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                    if (!Guid.TryParse(userIdClaim, out var userId))
+                    if (!Guid.TryParse(userIdClaim, out var userId) || userId == Guid.Empty)
                         return Results.Unauthorized();
 
                     var query = new GetBodyMetricsQuery

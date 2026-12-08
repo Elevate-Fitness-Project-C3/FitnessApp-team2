@@ -2,16 +2,17 @@ namespace TrainingService.Features.Exercises.GetExerciseById;
 
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using TrainingService.Data;
+using TrainingService.Domain.Entities;
+using TrainingService.Repositories.Interfaces;
 
-public class GetExerciseByIdQueryHandler(TrainingDbContext dbContext)
+public class GetExerciseByIdQueryHandler(IGenericRepository<Exercise> repository)
     : IRequestHandler<GetExerciseByIdQuery, ExerciseResponse?>
 {
     public async Task<ExerciseResponse?> Handle(
         GetExerciseByIdQuery query,
         CancellationToken cancellationToken)
     {
-        var exercise = await dbContext.Exercises
+        var exercise = await repository.GetAll()
             .AsNoTracking()
             .Where(e => e.Id == query.Id)
             .Select(e => new ExerciseResponse(

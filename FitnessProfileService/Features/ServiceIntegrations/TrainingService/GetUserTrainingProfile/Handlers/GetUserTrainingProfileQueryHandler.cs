@@ -23,7 +23,7 @@ namespace FitnessProfileService.Features.ServiceIntegrations.TrainingService.Get
             GetUserTrainingProfileQuery request,
             CancellationToken cancellationToken)
         {
-            var profile =await _fitnessProfileRepository.GetAll()
+            var profile = await _fitnessProfileRepository.GetAll().AsNoTracking()
                 .Where(p => p.UserId == request.userId)
                 .Select(p => new UserTrainingProfileDto
                 {

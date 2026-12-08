@@ -16,7 +16,7 @@ namespace FitnessProfileService.Features.ServiceIntegrations.TrainingService.Get
             {
                 var userIdValue = user.FindFirstValue(ClaimTypes.NameIdentifier);
 
-                if (!Guid.TryParse(userIdValue, out var userId))
+                if (!Guid.TryParse(userIdValue, out var userId) || userId == Guid.Empty)
                     return Results.Unauthorized();
 
                 var response = await sender.Send(

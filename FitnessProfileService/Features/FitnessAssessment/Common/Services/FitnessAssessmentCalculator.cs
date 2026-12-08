@@ -11,7 +11,7 @@ namespace FitnessProfileService.Features.FitnessAssessment.Common.Services
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            if (dateOfBirth > today)
+            if (dateOfBirth == DateOnly.MinValue || dateOfBirth > today)
                 return null;
 
             var age = today.Year - dateOfBirth.Year;
@@ -24,6 +24,10 @@ namespace FitnessProfileService.Features.FitnessAssessment.Common.Services
 
         public decimal? CalculateBMR(decimal weightKg, decimal heightCm, int age, Gender gender)
         {
+            // Mifflin-St Jeor adult estimate; measurement ranges match onboarding validation.
+            if (weightKg < 20m || weightKg > 300m || heightCm < 50m || heightCm > 250m || age < 18)
+                return null;
+
             decimal? genderAdjustment = gender switch
             {
                 Gender.Male => 5m,
@@ -34,12 +38,13 @@ namespace FitnessProfileService.Features.FitnessAssessment.Common.Services
             {
                 return null;
             }
-            return (10m * weightKg) + (6.25m * heightCm) - (5m * age) + genderAdjustment.Value;
+            var estimate = (10m * weightKg) + (6.25m * heightCm) - (5m * age) + genderAdjustment.Value;
+            return estimate > 0m ? estimate : null;
         }
 
         public decimal? CalculateTDEE(decimal? bmr, PhysicalActivityLevel activityLevel)
         {
-            if(bmr==null|| bmr <= 0)
+            if (bmr is null || bmr <= 0 || !Enum.IsDefined(activityLevel))
             {
                 return null;
             }
