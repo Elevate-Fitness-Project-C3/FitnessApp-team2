@@ -33,6 +33,9 @@ public class WorkoutSessionConfigurations : IEntityTypeConfiguration<WorkoutSess
         builder.Property(ws => ws.CanceledAtUtc)
             .IsRequired(false);
 
+        builder.Property(ws => ws.CompletionId)
+            .IsRequired(false);
+
         // Storage-level guarantee: a user can have at most one InProgress (Status = 1) workout session
         builder.HasIndex(ws => ws.UserId)
             .IsUnique()

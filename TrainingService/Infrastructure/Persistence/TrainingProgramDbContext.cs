@@ -1,3 +1,4 @@
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using TrainingService.Domain.Entities;
 using TrainingService.Features.ProgramWorkout.Domain.Entities;
@@ -33,12 +34,10 @@ namespace TrainingService.Infrastructure.Persistence
             // Apply configurations in this assembly
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(TrainingProgramDbContext).Assembly);
 
-            // Ensure Exercises table is excluded from TrainingProgramDbContext migrations
-            // because it is maintained independently in the shared database
-            modelBuilder.Entity<Exercise>(b =>
-            {
-                b.ToTable("Exercises", t => t.ExcludeFromMigrations());
-            });
+            // MassTransit EF Core Transactional Outbox tables 
+            modelBuilder.AddInboxStateEntity();
+            modelBuilder.AddOutboxMessageEntity();
+            modelBuilder.AddOutboxStateEntity();
         }
     }
 }

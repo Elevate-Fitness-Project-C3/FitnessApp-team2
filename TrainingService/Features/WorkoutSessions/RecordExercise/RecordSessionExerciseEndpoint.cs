@@ -27,27 +27,26 @@ public static class RecordSessionExerciseEndpoint
                     instance: $"/api/v1/workout-sessions/{sessionId}/exercises/{workoutExerciseId}");
             }
 
-            try
-            {
-                var recorded = await orchestrator.Execute(
-                    userId,
-                    sessionId,
-                    workoutExerciseId,
-                    request.Status,
-                    request.CompletedSets,
-                    request.TotalReps,
-                    request.DurationSeconds,
-                    request.WeightKg,
-                    cancellationToken);
+            var instance = $"/api/v1/workout-sessions/{sessionId}/exercises/{workoutExerciseId}";
+            return await WorkoutSessionEndpointHelpers.ExecuteHandledAsync(
+                httpContext,
+                instance,
+                cancellationToken,
+                async () =>
+                {
+                    var recorded = await orchestrator.Execute(
+                        userId,
+                        sessionId,
+                        workoutExerciseId,
+                        request.Status,
+                        request.CompletedSets,
+                        request.TotalReps,
+                        request.DurationSeconds,
+                        request.WeightKg,
+                        cancellationToken);
 
-                return Results.Ok(recorded);
-            }
-            catch (Exception exception)
-            {
-                return WorkoutSessionEndpointHelpers.ToProblem(
-                    exception,
-                    $"/api/v1/workout-sessions/{sessionId}/exercises/{workoutExerciseId}");
-            }
+                    return Results.Ok(recorded);
+                });
         })
         .WithName("RecordSessionExercise")
         .WithSummary("Record the performance of a scheduled exercise")

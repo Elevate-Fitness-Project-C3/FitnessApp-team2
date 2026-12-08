@@ -33,6 +33,7 @@ public record WorkoutSessionDetailsDto(
     DateTime StartedAtUtc,
     DateTime? CompletedAtUtc,
     DateTime? CanceledAtUtc,
+    Guid? CompletionId,
     IReadOnlyList<SessionExerciseSummaryDto> RecordedExercises,
     IReadOnlyList<ScheduledExerciseSummaryDto> RemainingExercises);
 
@@ -66,6 +67,7 @@ public sealed class GetWorkoutSessionDetailsQueryHandler
                 ws.StartedAtUtc,
                 ws.CompletedAtUtc,
                 ws.CanceledAtUtc,
+                ws.CompletionId,
                 ws.SessionExercises
                     .OrderBy(se => se.WorkoutExerciseId)
                     .Select(se => new SessionExerciseProjection(
@@ -105,6 +107,7 @@ public sealed class GetWorkoutSessionDetailsQueryHandler
             projection.StartedAtUtc,
             projection.CompletedAtUtc,
             projection.CanceledAtUtc,
+            projection.CompletionId,
             projection.RecordedExercises
                 .Select(e => new SessionExerciseSummaryDto(
                     e.Id,
@@ -138,6 +141,7 @@ public record WorkoutSessionDetailsProjection(
     DateTime StartedAtUtc,
     DateTime? CompletedAtUtc,
     DateTime? CanceledAtUtc,
+    Guid? CompletionId,
     List<SessionExerciseProjection> RecordedExercises,
     List<ScheduledExerciseProjection> RemainingExercises);
 

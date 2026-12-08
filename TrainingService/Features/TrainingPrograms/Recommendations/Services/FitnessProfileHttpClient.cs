@@ -68,7 +68,18 @@ public sealed class FitnessProfileHttpClient : IFitnessProfileClient
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                return null;
+                var notFoundContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (IsDocumentedMissingProfileResponse(notFoundContent))
+                {
+                    return null;
+                }
+
+                _logger.LogWarning(
+                    "FitnessProfileService returned 404 from {Endpoint} without a documented missing-profile payload.",
+                    _profileEndpoint);
+
+                throw new FitnessProfileUnavailableException(
+                    "Fitness Profile Service endpoint returned 404 without a documented missing-profile payload.");
             }
 
             if (!response.IsSuccessStatusCode)
@@ -85,10 +96,73 @@ public sealed class FitnessProfileHttpClient : IFitnessProfileClient
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
             if (string.IsNullOrWhiteSpace(content))
             {
-                return null;
+                _logger.LogWarning(
+                    "FitnessProfileService returned an empty 2xx response from {Endpoint}.",
+                    _profileEndpoint);
+
+                throw new FitnessProfileUnavailableException(
+                    "Fitness Profile Service returned an empty response.");
             }
 
-            return DeserializePreferences(content);
+            try
+            {
+                return DeserializePreferences(content)
+                    ?? throw new FitnessProfileUnavailableException(
+                        "Fitness Profile Service returned an invalid response.");
+            }
+            catch (JsonException exception)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Fitness Profile Service returned an invalid response.");
+
+                throw new FitnessProfileUnavailableException(
+                    "Fitness Profile Service returned an invalid response.",
+                    exception);
+            }
+        }
+    }
+
+    internal static bool IsDocumentedMissingProfileResponse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return false;
+            }
+
+            var hasFailureSuccessFlag = false;
+            var hasNotFoundStatusCode = false;
+
+            foreach (var property in root.EnumerateObject())
+            {
+                if (string.Equals(property.Name, "success", StringComparison.OrdinalIgnoreCase) &&
+                    property.Value.ValueKind == JsonValueKind.False)
+                {
+                    hasFailureSuccessFlag = true;
+                }
+                else if (string.Equals(property.Name, "statusCode", StringComparison.OrdinalIgnoreCase) &&
+                         property.Value.ValueKind == JsonValueKind.Number &&
+                         property.Value.TryGetInt32(out var statusCode) &&
+                         statusCode == StatusCodes.Status404NotFound)
+                {
+                    hasNotFoundStatusCode = true;
+                }
+            }
+
+            return hasFailureSuccessFlag || hasNotFoundStatusCode;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 
@@ -99,7 +173,7 @@ public sealed class FitnessProfileHttpClient : IFitnessProfileClient
 
         if (root.ValueKind != JsonValueKind.Object)
         {
-            return null;
+            throw new JsonException("Expected a JSON object payload from Fitness Profile Service.");
         }
 
         // Support FitnessProfileService EndpointResponse<T> envelope ({ success, statusCode, data: { ... } })
@@ -108,15 +182,17 @@ public sealed class FitnessProfileHttpClient : IFitnessProfileClient
         {
             if (string.Equals(property.Name, "data", StringComparison.OrdinalIgnoreCase))
             {
-                if (property.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+                if (property.Value.ValueKind != JsonValueKind.Object)
                 {
-                    return null;
+                    throw new JsonException("Expected a JSON object in the 'data' property from Fitness Profile Service.");
                 }
 
-                return property.Value.Deserialize<UserFitnessPreferencesDto>(JsonOptions);
+                return property.Value.Deserialize<UserFitnessPreferencesDto>(JsonOptions)
+                    ?? throw new JsonException("Failed to deserialize fitness profile data.");
             }
         }
 
-        return root.Deserialize<UserFitnessPreferencesDto>(JsonOptions);
+        return root.Deserialize<UserFitnessPreferencesDto>(JsonOptions)
+            ?? throw new JsonException("Failed to deserialize fitness profile payload.");
     }
 }

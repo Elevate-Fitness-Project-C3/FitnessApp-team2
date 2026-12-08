@@ -14,114 +14,122 @@ public static class SessionExerciseValidator
         decimal? weightKg,
         TrackingType trackingType)
     {
-        var errors = new Dictionary<string, string[]>();
-
-        if (status != SessionExerciseStatus.Performed)
+        if (!Enum.IsDefined(status))
         {
-            // AC 03: a skipped exercise does not require any performance metric
-            if (completedSets is not null && completedSets.Value < 0)
+            throw new RequestValidationException(new Dictionary<string, string[]>
             {
-                errors["CompletedSets"] = ["CompletedSets cannot be negative."];
-            }
+                ["Status"] = ["Invalid exercise performance status."]
+            });
+        }
 
-            if (totalReps is not null && totalReps.Value < 0)
+        if (status == SessionExerciseStatus.Skipped)
+        {
+            if (completedSets.HasValue ||
+                totalReps.HasValue ||
+                durationSeconds.HasValue ||
+                weightKg.HasValue)
             {
-                errors["TotalReps"] = ["TotalReps cannot be negative."];
-            }
-
-            if (durationSeconds is not null && durationSeconds.Value < 0)
-            {
-                errors["DurationSeconds"] = ["DurationSeconds cannot be negative."];
-            }
-
-            if (weightKg is not null && weightKg.Value < 0)
-            {
-                errors["WeightKg"] = ["WeightKg cannot be negative."];
-            }
-
-            if (errors.Count > 0)
-            {
-                throw new RequestValidationException(errors);
+                throw new RequestValidationException(new Dictionary<string, string[]>
+                {
+                    ["Status"] = ["Skipped exercises cannot contain performance metrics."]
+                });
             }
 
             return;
         }
 
-        // AC 03: a performed exercise always reports the completed sets
-        if (completedSets is null || completedSets.Value <= 0)
-        {
-            errors["CompletedSets"] = ["CompletedSets must be greater than zero for a performed exercise."];
-        }
-
-        if (totalReps is not null && totalReps.Value <= 0)
-        {
-            errors["TotalReps"] = ["TotalReps must be greater than zero when reported."];
-        }
-
-        if (durationSeconds is not null && durationSeconds.Value <= 0)
-        {
-            errors["DurationSeconds"] = ["DurationSeconds must be greater than zero when reported."];
-        }
-
-        if (weightKg is not null && weightKg.Value < 0)
-        {
-            errors["WeightKg"] = ["WeightKg cannot be negative."];
-        }
+        var errors = new Dictionary<string, string[]>();
 
         switch (trackingType)
         {
             case TrackingType.RepsOnly:
-                if (totalReps is null || totalReps.Value <= 0)
-                {
-                    errors["TotalReps"] = ["This exercise is tracked by reps only and requires TotalReps greater than zero."];
-                }
-
-                if (durationSeconds is not null && durationSeconds.Value > 0)
-                {
-                    errors["DurationSeconds"] = ["This exercise is tracked by reps only and cannot report DurationSeconds."];
-                }
+                RequirePositive(errors, completedSets, "CompletedSets",
+                    "This exercise is tracked by reps only and requires CompletedSets greater than zero.");
+                RequirePositive(errors, totalReps, "TotalReps",
+                    "This exercise is tracked by reps only and requires TotalReps greater than zero.");
+                ForbidMetric(errors, durationSeconds.HasValue, "DurationSeconds",
+                    "This exercise is tracked by reps only and cannot report DurationSeconds.");
+                ForbidMetric(errors, weightKg.HasValue, "WeightKg",
+                    "This exercise is tracked by reps only and cannot report WeightKg.");
                 break;
 
             case TrackingType.RepsAndWeight:
-                if (totalReps is null || totalReps.Value <= 0)
-                {
-                    errors["TotalReps"] = ["This exercise is tracked by reps and weight and requires TotalReps greater than zero."];
-                }
-
-                if (durationSeconds is not null && durationSeconds.Value > 0)
-                {
-                    errors["DurationSeconds"] = ["This exercise is tracked by reps and weight and cannot report DurationSeconds."];
-                }
+                RequirePositive(errors, completedSets, "CompletedSets",
+                    "This exercise is tracked by reps and weight and requires CompletedSets greater than zero.");
+                RequirePositive(errors, totalReps, "TotalReps",
+                    "This exercise is tracked by reps and weight and requires TotalReps greater than zero.");
+                RequirePositive(errors, weightKg, "WeightKg",
+                    "This exercise is tracked by reps and weight and requires WeightKg greater than zero.");
+                ForbidMetric(errors, durationSeconds.HasValue, "DurationSeconds",
+                    "This exercise is tracked by reps and weight and cannot report DurationSeconds.");
                 break;
 
             case TrackingType.Duration:
-                if (durationSeconds is null || durationSeconds.Value <= 0)
-                {
-                    errors["DurationSeconds"] = ["This exercise is tracked by duration and requires DurationSeconds greater than zero."];
-                }
-
-                if (totalReps is not null && totalReps.Value > 0)
-                {
-                    errors["TotalReps"] = ["This exercise is tracked by duration and cannot report TotalReps."];
-                }
+                RequirePositive(errors, durationSeconds, "DurationSeconds",
+                    "This exercise is tracked by duration and requires DurationSeconds greater than zero.");
+                ForbidMetric(errors, completedSets.HasValue, "CompletedSets",
+                    "This exercise is tracked by duration and cannot report CompletedSets.");
+                ForbidMetric(errors, totalReps.HasValue, "TotalReps",
+                    "This exercise is tracked by duration and cannot report TotalReps.");
+                ForbidMetric(errors, weightKg.HasValue, "WeightKg",
+                    "This exercise is tracked by duration and cannot report WeightKg.");
                 break;
 
             case TrackingType.DistanceAndTime:
-                if (durationSeconds is null || durationSeconds.Value <= 0)
-                {
-                    errors["DurationSeconds"] = ["This exercise is tracked by distance and time and requires DurationSeconds greater than zero."];
-                }
+                RequirePositive(errors, durationSeconds, "DurationSeconds",
+                    "This exercise is tracked by distance and time and requires DurationSeconds greater than zero.");
+                ForbidMetric(errors, completedSets.HasValue, "CompletedSets",
+                    "This exercise is tracked by distance and time and cannot report CompletedSets.");
+                ForbidMetric(errors, totalReps.HasValue, "TotalReps",
+                    "This exercise is tracked by distance and time and cannot report TotalReps.");
+                ForbidMetric(errors, weightKg.HasValue, "WeightKg",
+                    "This exercise is tracked by distance and time and cannot report WeightKg.");
+                break;
 
-                if (totalReps is not null && totalReps.Value > 0)
-                {
-                    errors["TotalReps"] = ["This exercise is tracked by distance and time and cannot report TotalReps."];
-                }
+            default:
+                errors["TrackingType"] = [$"Unsupported exercise tracking type '{trackingType}'."];
                 break;
         }
 
         if (errors.Count > 0)
         {
             throw new RequestValidationException(errors);
+        }
+    }
+
+    private static void RequirePositive(
+        Dictionary<string, string[]> errors,
+        int? value,
+        string field,
+        string message)
+    {
+        if (value is null || value.Value <= 0)
+        {
+            errors[field] = [message];
+        }
+    }
+
+    private static void RequirePositive(
+        Dictionary<string, string[]> errors,
+        decimal? value,
+        string field,
+        string message)
+    {
+        if (value is null || value.Value <= 0)
+        {
+            errors[field] = [message];
+        }
+    }
+
+    private static void ForbidMetric(
+        Dictionary<string, string[]> errors,
+        bool hasValue,
+        string field,
+        string message)
+    {
+        if (hasValue)
+        {
+            errors[field] = [message];
         }
     }
 }

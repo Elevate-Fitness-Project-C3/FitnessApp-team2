@@ -25,22 +25,21 @@ public static class CompleteWorkoutSessionEndpoint
                     instance: $"/api/v1/workout-sessions/{sessionId}/complete");
             }
 
-            try
-            {
-                var session = await orchestrator.Execute(
-                    userId,
-                    sessionId,
-                    request.ConfirmFinish,
-                    cancellationToken);
+            var instance = $"/api/v1/workout-sessions/{sessionId}/complete";
+            return await WorkoutSessionEndpointHelpers.ExecuteHandledAsync(
+                httpContext,
+                instance,
+                cancellationToken,
+                async () =>
+                {
+                    var session = await orchestrator.Execute(
+                        userId,
+                        sessionId,
+                        request.ConfirmFinish,
+                        cancellationToken);
 
-                return Results.Ok(session);
-            }
-            catch (Exception exception)
-            {
-                return WorkoutSessionEndpointHelpers.ToProblem(
-                    exception,
-                    $"/api/v1/workout-sessions/{sessionId}/complete");
-            }
+                    return Results.Ok(session);
+                });
         })
         .WithName("CompleteWorkoutSession")
         .WithSummary("Complete a workout session")

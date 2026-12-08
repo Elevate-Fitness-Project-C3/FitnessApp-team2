@@ -24,21 +24,20 @@ public static class CancelWorkoutSessionEndpoint
                     instance: $"/api/v1/workout-sessions/{sessionId}/cancel");
             }
 
-            try
-            {
-                var session = await orchestrator.Execute(
-                    userId,
-                    sessionId,
-                    cancellationToken);
+            var instance = $"/api/v1/workout-sessions/{sessionId}/cancel";
+            return await WorkoutSessionEndpointHelpers.ExecuteHandledAsync(
+                httpContext,
+                instance,
+                cancellationToken,
+                async () =>
+                {
+                    var session = await orchestrator.Execute(
+                        userId,
+                        sessionId,
+                        cancellationToken);
 
-                return Results.Ok(session);
-            }
-            catch (Exception exception)
-            {
-                return WorkoutSessionEndpointHelpers.ToProblem(
-                    exception,
-                    $"/api/v1/workout-sessions/{sessionId}/cancel");
-            }
+                    return Results.Ok(session);
+                });
         })
         .WithName("CancelWorkoutSession")
         .WithSummary("Cancel a workout session")

@@ -22,6 +22,8 @@ public class WorkoutSession
 
     public DateTime? CanceledAtUtc { get; set; }
 
+    public Guid? CompletionId { get; set; }
+
     // Navigation properties
     public UserTrainingProgramEntity UserProgram { get; set; } = null!;
 

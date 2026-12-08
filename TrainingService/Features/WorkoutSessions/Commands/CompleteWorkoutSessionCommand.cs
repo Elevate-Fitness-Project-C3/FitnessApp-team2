@@ -7,9 +7,12 @@ using TrainingService.Repositories.Interfaces;
 
 namespace TrainingService.Features.WorkoutSessions.Commands;
 
-public record CompleteWorkoutSessionCommand(int SessionId) : IRequest<Result>;
+public record CompleteWorkoutSessionCommand(
+    int SessionId,
+    Guid CompletionId,
+    DateTime CompletedAtUtc) : IRequest<Result>;
 
-// Single generic repository handler: marks an in progress session as completed (AC 04 / AC 05)
+// Single generic repository handler: marks an in progress session as completed (AC 04 / AC 05 / TR-U07)
 public sealed class CompleteWorkoutSessionCommandHandler
     : IRequestHandler<CompleteWorkoutSessionCommand, Result>
 {
@@ -45,7 +48,8 @@ public sealed class CompleteWorkoutSessionCommandHandler
         await _unitOfWork.ExecuteAsync(async () =>
         {
             session.Status = WorkoutSessionStatus.Completed;
-            session.CompletedAtUtc = DateTime.UtcNow;
+            session.CompletedAtUtc = request.CompletedAtUtc;
+            session.CompletionId = request.CompletionId;
 
             _repository.Update(session);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

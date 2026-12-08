@@ -5,6 +5,8 @@ using TrainingService.Features.TrainingPrograms.Selection.DTOs;
 using TrainingService.Features.TrainingPrograms.Selection.Exceptions;
 using TrainingService.Features.TrainingPrograms.Selection.Queries;
 using TrainingService.Features.TrainingPrograms.Selection.Services;
+using TrainingService.Features.UserTrainingPrograms.Domain.Enums;
+using TrainingService.Features.WorkoutSessions.Queries;
 using static TrainingService.TrainingProgram.Enums.Enums;
 
 namespace TrainingService.Features.TrainingPrograms.Selection.Orchestrators;
@@ -133,19 +135,24 @@ public sealed class SelectProgramOrchestrator
         }
 
         // 6. Persist program selection atomically
+        var warningsConfirmed = !compatibility.IsCompatible && confirmWarnings;
         var activated = await _mediator.Send(
-            new ActivateUserProgramCommand(userId, programId, WarningsConfirmed: !compatibility.IsCompatible && confirmWarnings),
+            new ActivateUserProgramCommand(userId, programId, warningsConfirmed),
+            cancellationToken);
+
+        var activeAttempt = await _mediator.Send(
+            new GetActiveUserTrainingProgramQuery(userId),
             cancellationToken);
 
         return new ProgramSelectionResultDto
         {
             AttemptId = activated.AttemptId,
-            ProgramId = activated.ProgramId,
+            ProgramId = program.Id,
             Title = program.Title,
-            Status = activated.Status,
-            WarningsConfirmed = activated.WarningsConfirmed,
+            Status = nameof(UserTrainingProgramStatus.Active),
+            WarningsConfirmed = warningsConfirmed,
             AppliedWarnings = compatibility.Concerns.ToList(),
-            StartedAtUtc = activated.StartedAtUtc,
+            StartedAtUtc = activeAttempt?.StartedAtUtc ?? DateTime.UtcNow,
             Message = activated.AlreadyActive
                 ? "This training program is already your active program."
                 : "Training program selected and activated successfully."

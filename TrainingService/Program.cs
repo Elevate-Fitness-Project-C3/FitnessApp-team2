@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
+using MassTransit;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -96,33 +97,78 @@ builder.Services.AddMediatR(typeof(Program).Assembly);
 // Register FluentValidation validators
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
+// Register MassTransit with EF Core Transactional Outbox (TR-U07)
+var rabbitSection = builder.Configuration.GetSection("RabbitMq");
+var rabbitPassword = ResolveSecret(
+    builder.Configuration,
+    "RabbitMq:Password",
+    "RABBITMQ_PASSWORD",
+    builder.Environment.ContentRootPath)
+    ?? throw new InvalidOperationException("RabbitMq:Password configuration or RABBITMQ_PASSWORD environment variable is missing.");
+
+builder.Services.AddMassTransit(bus =>
+{
+    bus.AddEntityFrameworkOutbox<TrainingService.Infrastructure.Persistence.TrainingProgramDbContext>(outbox =>
+    {
+        outbox.UseSqlServer();
+        outbox.UseBusOutbox();
+    });
+
+    bus.UsingRabbitMq((context, rabbit) =>
+    {
+        rabbit.Host(rabbitSection["Host"] ?? "localhost", "/", host =>
+        {
+            host.Username(rabbitSection["Username"] ?? "gym");
+            host.Password(rabbitPassword);
+        });
+
+        rabbit.ConfigureEndpoints(context);
+    });
+});
+
 // Configure JWT Authentication & Authorization
 var jwtSection = builder.Configuration.GetSection("Jwt");
-var secretKey = builder.Configuration["JWT_SECRET_KEY"]
-    ?? (!string.IsNullOrWhiteSpace(jwtSection["SecretKey"]) ? jwtSection["SecretKey"] : null);
+var secretKey = ResolveSecret(
+    builder.Configuration,
+    "Jwt:SecretKey",
+    "JWT_SECRET_KEY",
+    builder.Environment.ContentRootPath)
+    ?? throw new InvalidOperationException("Jwt:SecretKey configuration or JWT_SECRET_KEY environment variable is missing.");
 
-if (string.IsNullOrWhiteSpace(secretKey))
+static string? ResolveSecret(
+    IConfiguration configuration,
+    string configKey,
+    string envKey,
+    string contentRootPath)
 {
-    // Read from root .env file if running in local development
-    var rootDir = Directory.GetParent(builder.Environment.ContentRootPath)?.FullName ?? builder.Environment.ContentRootPath;
-    var envFile = Path.Combine(rootDir, ".env");
-    if (File.Exists(envFile))
+    var configured = !string.IsNullOrWhiteSpace(configuration[envKey])
+        ? configuration[envKey]
+        : (!string.IsNullOrWhiteSpace(configuration[configKey]) ? configuration[configKey] : null);
+
+    if (!string.IsNullOrWhiteSpace(configured))
     {
-        foreach (var line in File.ReadAllLines(envFile))
+        return configured;
+    }
+
+    // Read from root .env file if running in local development
+    var rootDir = Directory.GetParent(contentRootPath)?.FullName ?? contentRootPath;
+    var envFile = Path.Combine(rootDir, ".env");
+    if (!File.Exists(envFile))
+    {
+        return null;
+    }
+
+    var prefix = $"{envKey}=";
+    foreach (var line in File.ReadAllLines(envFile))
+    {
+        var trimmed = line.Trim();
+        if (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            var trimmed = line.Trim();
-            if (trimmed.StartsWith("JWT_SECRET_KEY=", StringComparison.OrdinalIgnoreCase))
-            {
-                secretKey = trimmed["JWT_SECRET_KEY=".Length..].Trim().Trim('"', '\'');
-                break;
-            }
+            return trimmed[prefix.Length..].Trim().Trim('"', '\'');
         }
     }
-}
 
-if (string.IsNullOrWhiteSpace(secretKey))
-{
-    throw new InvalidOperationException("Jwt:SecretKey configuration or JWT_SECRET_KEY environment variable is missing.");
+    return null;
 }
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

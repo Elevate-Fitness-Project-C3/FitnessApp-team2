@@ -24,24 +24,23 @@ public static class StartWorkoutSessionEndpoint
                     instance: "/api/v1/workout-sessions/start");
             }
 
-            try
-            {
-                var outcome = await orchestrator.Execute(
-                    userId,
-                    request.ProgramWorkoutId,
-                    cancellationToken);
+            const string instance = "/api/v1/workout-sessions/start";
+            return await WorkoutSessionEndpointHelpers.ExecuteHandledAsync(
+                httpContext,
+                instance,
+                cancellationToken,
+                async () =>
+                {
+                    var outcome = await orchestrator.Execute(
+                        userId,
+                        request.ProgramWorkoutId,
+                        cancellationToken);
 
-                // AC 02: re-opening the same slot returns the existing session
-                return outcome.AlreadyExisted
-                    ? Results.Ok(outcome.Session)
-                    : Results.Created($"/api/v1/workout-sessions/{outcome.Session.Id}", outcome.Session);
-            }
-            catch (Exception exception)
-            {
-                return WorkoutSessionEndpointHelpers.ToProblem(
-                    exception,
-                    "/api/v1/workout-sessions/start");
-            }
+                    // AC 02: re-opening the same slot returns the existing session
+                    return outcome.AlreadyExisted
+                        ? Results.Ok(outcome.Session)
+                        : Results.Created($"/api/v1/workout-sessions/{outcome.Session.Id}", outcome.Session);
+                });
         })
         .WithName("StartWorkoutSession")
         .WithSummary("Start a scheduled workout session")

@@ -293,10 +293,9 @@ namespace TrainingService.TrainingProgram.EndPoints
         private static bool HasPremiumAccess(HttpContext httpContext)
         {
             return httpContext.User.IsInRole("Premium") ||
-                   httpContext.User.IsInRole("Admin") ||
                    httpContext.User.HasClaim(c =>
                        (c.Type == "roles" || c.Type == "role" || c.Type == System.Security.Claims.ClaimTypes.Role) &&
-                       (c.Value == "Premium" || c.Value == "Admin"));
+                       c.Value == "Premium");
         }
     }
 }

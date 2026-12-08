@@ -10,20 +10,16 @@ public sealed record ActivateUserProgramCommand(
     Guid UserId,
     int ProgramId,
     bool WarningsConfirmed
-) : IRequest<ActivatedUserProgramDto>;
+) : IRequest<ActivateUserProgramResult>;
 
-public sealed record ActivatedUserProgramDto(
+public sealed record ActivateUserProgramResult(
     int AttemptId,
-    int ProgramId,
-    string Status,
-    bool WarningsConfirmed,
-    DateTime StartedAtUtc,
     bool AlreadyActive
 );
 
 // Single generic repository handler: manages UserTrainingProgram activation atomically
 public sealed class ActivateUserProgramCommandHandler
-    : IRequestHandler<ActivateUserProgramCommand, ActivatedUserProgramDto>
+    : IRequestHandler<ActivateUserProgramCommand, ActivateUserProgramResult>
 {
     private readonly IGenericRepository<UserTrainingProgram> _userProgramRepository;
     private readonly IUnitOfWork _unitOfWork;
@@ -36,7 +32,7 @@ public sealed class ActivateUserProgramCommandHandler
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<ActivatedUserProgramDto> Handle(
+    public async Task<ActivateUserProgramResult> Handle(
         ActivateUserProgramCommand request,
         CancellationToken cancellationToken)
     {
@@ -49,12 +45,8 @@ public sealed class ActivateUserProgramCommandHandler
 
             if (currentActive is not null && currentActive.ProgramId == request.ProgramId)
             {
-                return new ActivatedUserProgramDto(
+                return new ActivateUserProgramResult(
                     currentActive.Id,
-                    currentActive.ProgramId,
-                    currentActive.Status.ToString(),
-                    currentActive.WarningsConfirmed,
-                    currentActive.StartedAtUtc,
                     AlreadyActive: true);
             }
 
@@ -79,12 +71,8 @@ public sealed class ActivateUserProgramCommandHandler
             _userProgramRepository.Add(nextAttempt);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return new ActivatedUserProgramDto(
+            return new ActivateUserProgramResult(
                 nextAttempt.Id,
-                nextAttempt.ProgramId,
-                nextAttempt.Status.ToString(),
-                nextAttempt.WarningsConfirmed,
-                nextAttempt.StartedAtUtc,
                 AlreadyActive: false);
         });
     }
