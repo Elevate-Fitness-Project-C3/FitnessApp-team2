@@ -23,7 +23,7 @@ namespace FitnessProfileService.Features.DeleteBodyMeasurement.Handlers
         DeleteBodyMeasurementCommand request,
         CancellationToken cancellationToken)
     {
-        var measurement = await _bodyMeasurementRepository.GetAll()
+        var measurement = await _bodyMeasurementRepository.GetAll().AsNoTracking()
                 .FirstOrDefaultAsync(bodyMeasurement=>bodyMeasurement.MeasurementId== request.MeasurementId&&
                                      bodyMeasurement.UserId== request.UserId);
 
