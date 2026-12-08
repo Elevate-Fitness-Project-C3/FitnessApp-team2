@@ -8,6 +8,7 @@ using FitnessProfileService.Features.FitnessAssessment.EnergyExpenditure.Endpoin
 using FitnessProfileService.Features.FitnessAssessment.ViewBodyMetrics.Endpoints;
 using FitnessProfileService.Features.RecordBodyMeasurements.Endpoints;
 using FitnessProfileService.Features.ReviewBodyMeasurements.Endpoints;
+using FitnessProfileService.Features.ServiceIntegrations.TrainingService.GetUserTrainingProfile.Endpoints;
 using FitnessProfileService.Infrastructure.Persistence;
 using FitnessProfileService.Infrastructure.Repositories;
 using FitnessProfileService.Messaging;
@@ -130,6 +131,7 @@ GetBodyMeasurementsEndpoint.MapGetBodyMeasurementsEndpoint(app);
 DeleteBodyMeasurementEndpoint.MapDeleteBodyMeasurement(app);
 GetBodyMetricsEndpoint.MapGetBodyMetricsEndpoint(app);
 GetEnergyExpenditureEndpoint.MapGetEnergyExpenditureEndpoint(app);
+GetUserTrainingProfileEndpoint.MapGetUserTrainingProfileEndpoint(app);
 app.Run();
 
 internal record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
